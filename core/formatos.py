@@ -89,24 +89,35 @@ def _margenes_celda(celda, top=70, bottom=70, left=110, right=110):
     tcPr.append(tcMar)
 
 
-def _resolver_logo_y_nombre(empresa, logo: str | None = None) -> tuple[str, str | None]:
-    """Resuelve el nombre y la ruta del logotipo corporativo de la empresa o sistema."""
+def _leer_campo_logo(logo_field):
+    """Lee un ImageField desde disco local o almacenamiento en la nube (R2/S3)."""
+    if not logo_field:
+        return None
+    try:
+        if os.path.exists(logo_field.path):
+            return logo_field.path
+    except Exception:
+        pass
+    try:
+        with logo_field.open("rb") as f:
+            return BytesIO(f.read())
+    except Exception:
+        return None
+
+
+def _resolver_logo_y_nombre(empresa, logo: str | None = None):
+    """Resuelve el nombre y la ruta o stream del logotipo corporativo de la empresa o sistema."""
     nombre = str(empresa)
     if hasattr(empresa, "razon_social"):
         nombre = empresa.razon_social
         if not logo and getattr(empresa, "logo", None):
-            try:
-                if empresa.logo and os.path.exists(empresa.logo.path):
-                    logo = empresa.logo.path
-            except Exception:
-                pass
+            logo = _leer_campo_logo(empresa.logo)
     elif not logo and empresa:
         try:
             from core.models import Empresa
             emp = Empresa.objects.filter(razon_social=str(empresa)).first()
             if emp and emp.logo:
-                if os.path.exists(emp.logo.path):
-                    logo = emp.logo.path
+                logo = _leer_campo_logo(emp.logo)
         except Exception:
             pass
 
@@ -151,7 +162,7 @@ class Formato:
         _margenes_celda(c_info, top=20, bottom=20, left=60, right=0)
 
         p_logo = c_logo.paragraphs[0]
-        if logo_path and os.path.exists(logo_path):
+        if logo_path and (not isinstance(logo_path, str) or os.path.exists(logo_path)):
             try:
                 run_img = p_logo.add_run()
                 run_img.add_picture(logo_path, height=Cm(1.2))

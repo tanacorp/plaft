@@ -8,5 +8,7 @@ django-axes>=6.5
 waitress>=3.0
 gunicorn>=22.0; sys_platform != "win32"
 whitenoise>=6.7
+django-storages>=1.14
+boto3>=1.34
 requests>=2.31
 pywin32>=306; sys_platform == "win32"
