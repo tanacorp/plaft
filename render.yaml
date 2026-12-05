@@ -1,0 +1,34 @@
+databases:
+  - name: plaft-db
+    databaseName: plaft_gaming
+    user: plaft
+    plan: free
+
+services:
+  - type: web
+    name: tanacash-plaft
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DB_ENGINE
+        value: "postgres"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: plaft-db
+          property: connectionString
+      - key: PLAFT_NODO
+        value: "SERVER"
+      - key: PLAFT_TRUST_PROXY
+        value: "True"
+      - key: EMPRESA_NOMBRE
+        value: "CORPORACIÓN GAMING S.A.C."
+      - key: MANUAL_VERSION
+        value: "3.0"

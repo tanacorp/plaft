@@ -6,5 +6,7 @@ python-dotenv>=1.0
 cryptography>=42.0
 django-axes>=6.5
 waitress>=3.0
+gunicorn>=22.0; sys_platform != "win32"
+whitenoise>=6.7
 requests>=2.31
 pywin32>=306; sys_platform == "win32"

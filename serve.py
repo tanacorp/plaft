@@ -31,7 +31,7 @@ from config.wsgi import application
 def main():
     parser = argparse.ArgumentParser(description="Servidor PLAFT (Waitress)")
     parser.add_argument("--host", default=os.getenv("PLAFT_HOST", "0.0.0.0"))
-    parser.add_argument("--port", type=int, default=int(os.getenv("PLAFT_PORT", "8080")))
+    parser.add_argument("--port", type=int, default=int(os.getenv("PORT") or os.getenv("PLAFT_PORT", "8080")))
     parser.add_argument("--threads", type=int, default=int(os.getenv("PLAFT_THREADS", "4")))
     args = parser.parse_args()
 
