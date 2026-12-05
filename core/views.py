@@ -88,9 +88,54 @@ def dashboard(request):
     elif empresa_actual:
         pendientes_qs = pendientes_qs.filter(sala__empresa=empresa_actual)
 
+    # Analítica ejecutiva del mes (para Gerencia y Oficial/Admin)
+    ops_mes = Operacion.objects.filter(fecha_hora__date__gte=inicio_mes).exclude(estado=EstadoOperacion.RECHAZADA)
+    if request.user.rol in (Rol.CAJERO, Rol.SUPERVISOR) and request.user.sala_id and not request.user.is_superuser:
+        ops_mes = ops_mes.filter(sala=request.user.sala)
+    elif empresa_actual:
+        ops_mes = ops_mes.filter(sala__empresa=empresa_actual)
+
+    resumen_mes = ops_mes.aggregate(
+        n=Count("id"),
+        total=Sum("monto_pen"),
+        canjes_n=Count("id", filter=Q(tipo="CANJE")),
+        canjes_total=Sum("monto_pen", filter=Q(tipo="CANJE")),
+        premios_n=Count("id", filter=Q(tipo="PREMIO")),
+        premios_total=Sum("monto_pen", filter=Q(tipo="PREMIO")),
+        normativas=Count("id", filter=Q(supera_umbral_normativo=True)),
+    )
+    resumen_mes["ticket_promedio"] = (
+        (resumen_mes["total"] or 0) / resumen_mes["n"] if resumen_mes["n"] else 0
+    )
+
+    por_sala = list(
+        ops_mes.values("sala__nombre")
+        .annotate(
+            n=Count("id"),
+            total=Sum("monto_pen"),
+            premios_total=Sum("monto_pen", filter=Q(tipo="PREMIO")),
+        )
+        .order_by("-total")[:8]
+    )
+    max_sala = max([float(s["total"] or 0) for s in por_sala] + [1])
+    for s in por_sala:
+        s["pct"] = round(float(s["total"] or 0) / max_sala * 100)
+
+    clientes_por_aprobar = Cliente.objects.filter(regimen="REFORZADO", aprobado_en__isnull=True).order_by("-creado_en")
+    clientes_riesgo = {
+        "total": Cliente.objects.count(),
+        "pep": Cliente.objects.exclude(condicion_pep="NO").count(),
+        "reforzado": Cliente.objects.filter(regimen="REFORZADO").count(),
+        "no_residentes": Cliente.objects.filter(es_residente=False).count(),
+    }
+
     ctx = {
         "hoy": hoy,
         "resumen_hoy": resumen_hoy,
+        "resumen_mes": resumen_mes,
+        "por_sala": por_sala,
+        "clientes_por_aprobar": clientes_por_aprobar[:6],
+        "clientes_riesgo": clientes_riesgo,
         "serie": serie,
         "parametro_mes": ParametroMensual.objects.filter(periodo=inicio_mes).first(),
         "pendientes": pendientes_qs[:8],

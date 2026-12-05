@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% load plaft humanize %}
 {% block title %}Panel{% endblock %}
 {% block seccion %}Panel de control · {{ hoy|date:"l d \d\e F \d\e Y" }}{% endblock %}
-{% block encabezado %}Resumen de cumplimiento{% endblock %}
+{% block encabezado %}{% if user.rol == "GERENCIA" and not user.is_superuser %}Analítica ejecutiva · Toma de decisiones{% else %}Resumen de cumplimiento{% endif %}{% endblock %}
 {% block acciones %}
-  {% if user.rol != "AUDITOR" and user.rol != "RRHH" %}
+  {% if user.rol != "AUDITOR" and user.rol != "RRHH" and user.rol != "GERENCIA" or user.is_superuser %}
   <a href="{% url 'operacion_nueva' %}" class="inline-flex items-center gap-2 rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
     {% include "partials/icono.html" with n="mas" c="h-4 w-4 text-oro-400" %} Registrar operación</a>
   {% endif %}
@@ -94,6 +94,81 @@
     </dl>
   </section>
 </div>
+
+{% if user.rol == "GERENCIA" or user.es_oficial or user.rol == "AUDITOR" or user.is_superuser %}
+<div class="mt-6 grid gap-6 xl:grid-cols-3">
+  <!-- Analítica del mes y desglose por sala -->
+  <section class="card-hover rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 xl:col-span-2">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h2 class="font-semibold text-tinta-900">Analítica del mes en curso por sala</h2>
+        <p class="text-xs text-slate-500">
+          Total mes: <strong class="text-tinta-900 tabular">{{ resumen_mes.total|default:0|soles }}</strong>
+          ({{ resumen_mes.n|default:0 }} ops · Ticket promedio {{ resumen_mes.ticket_promedio|default:0|soles }})
+        </p>
+      </div>
+      <div class="flex gap-3 text-xs">
+        <span class="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-700">Canjes: {{ resumen_mes.canjes_n|default:0 }} ({{ resumen_mes.canjes_total|default:0|soles }})</span>
+        <span class="rounded-md bg-amber-50 px-2.5 py-1 font-medium text-amber-800">Premios: {{ resumen_mes.premios_n|default:0 }} ({{ resumen_mes.premios_total|default:0|soles }})</span>
+      </div>
+    </div>
+    <div class="mt-5 space-y-3">
+      {% for s in por_sala %}
+      <div>
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="font-semibold text-slate-800">{{ s.sala__nombre|default:"Sin sala" }}</span>
+          <span class="text-slate-600 tabular">{{ s.n }} ops · <strong class="text-tinta-900">{{ s.total|default:0|soles }}</strong></span>
+        </div>
+        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div class="h-full rounded-full bg-tinta-800" style="width: {{ s.pct }}%;"></div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="py-6 text-center text-sm text-slate-400">Sin operaciones registradas este mes.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Decisiones de Gerencia y Perfil de Riesgo -->
+  <section class="card-hover rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 flex flex-col justify-between">
+    <div>
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-tinta-900">Aprobaciones de Gerencia</h2>
+        <span class="text-[11px] font-semibold text-oro-600">Art. 19.3</span>
+      </div>
+      <ul class="mt-3 divide-y divide-slate-100">
+        {% for c in clientes_por_aprobar %}
+        <li class="py-2.5">
+          <a href="{% url 'cliente_detalle' c.pk %}" class="flex items-center justify-between gap-2 text-sm hover:text-oro-600">
+            <span class="truncate font-medium">{{ c.nombre_completo }}</span>
+            <span class="shrink-0 rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Revisar</span>
+          </a>
+        </li>
+        {% empty %}
+        <li class="py-4 text-center text-xs text-slate-500">Sin clientes en régimen reforzado pendientes.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="mt-4 border-t border-slate-100 pt-4">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Perfil de cartera ({{ clientes_riesgo.total }} clientes)</p>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-lg bg-slate-50 p-2">
+          <p class="text-lg font-bold text-tinta-900 tabular">{{ clientes_riesgo.reforzado }}</p>
+          <p class="text-[10px] text-slate-500">Reforzado</p>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-2">
+          <p class="text-lg font-bold text-amber-700 tabular">{{ clientes_riesgo.pep }}</p>
+          <p class="text-[10px] text-slate-500">PEP / Vinc.</p>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-2">
+          <p class="text-lg font-bold text-slate-700 tabular">{{ clientes_riesgo.no_residentes }}</p>
+          <p class="text-[10px] text-slate-500">No resid.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endif %}
 
 <div class="mt-6 grid gap-6 xl:grid-cols-3">
   <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 xl:col-span-2">

@@ -222,3 +222,17 @@ class ActaPremioTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("application/vnd.openxmlformats-officedocument.wordprocessingml.document", response["Content-Type"])
 
+    def test_dashboard_y_menu_gerencia(self):
+        from django.test import Client
+        gg = Usuario.objects.create_user("gg_test", password="x", rol=Rol.GERENCIA)
+        c = Client()
+        c.force_login(gg)
+        response = c.get("/")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+        self.assertNotIn("Registrar operación", html)
+        self.assertNotIn("Terminal contingencia", html)
+        self.assertIn("Analítica ejecutiva", html)
+        self.assertIn("Analítica del mes en curso por sala", html)
+        self.assertIn("Aprobaciones de Gerencia", html)
+
