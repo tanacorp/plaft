@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Alertas{% endblock %}
+{% block seccion %}Art. 37 · La alerta obliga a analizar; no implica por sí sola que la operación sea inusual{% endblock %}
+{% block encabezado %}Señales de alerta{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap gap-2">
+  {% for valor, nombre in estados %}<a href="?estado={{ valor }}" class="rounded-full px-4 py-1.5 text-sm font-medium {% if estado == valor %}bg-tinta-900 text-white{% else %}bg-white text-slate-600 ring-1 ring-slate-300{% endif %}">{{ nombre }}</a>{% endfor %}
+</div>
+<section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <ul class="divide-y divide-slate-100">
+    {% for a in pagina %}
+    <li class="flex flex-wrap items-start gap-4 px-6 py-4">
+      <div class="w-20 shrink-0 pt-0.5">{% badge a.get_criticidad_display a.criticidad %}</div>
+      <div class="min-w-0 flex-1">
+        <p class="font-medium text-tinta-900">{{ a.get_tipo_display }}</p>
+        <p class="text-sm text-slate-600">{{ a.descripcion }}</p>
+        <p class="mt-1 text-xs text-slate-500"><a href="{% url 'cliente_detalle' a.cliente_id %}" class="hover:underline">{{ a.cliente.nombre_completo }}</a>{% if a.operacion %} · <a href="{% url 'operacion_detalle' a.operacion_id %}" class="hover:underline">{{ a.operacion.correlativo }}</a>{% endif %} · {{ a.creada_en|date:"d/m/Y H:i" }}</p>
+        {% if a.comentario %}<p class="mt-1 text-xs italic text-slate-500">“{{ a.comentario }}” — {{ a.revisada_por }}</p>{% endif %}
+      </div>
+      {% if user.es_oficial and a.estado == "NUEVA" %}
+      <form method="post" class="flex w-full flex-wrap gap-2 sm:w-auto">{% csrf_token %}<input type="hidden" name="alerta" value="{{ a.pk }}">
+        <input name="comentario" placeholder="Análisis breve" class="min-w-[12rem] flex-1 rounded-lg border-slate-300 text-sm">
+        <button name="decision" value="descartar" class="rounded-lg bg-white px-3 py-1.5 text-sm font-medium ring-1 ring-slate-300">Sin observación</button>
+        <button name="decision" value="escalar" class="rounded-lg bg-rose-700 px-3 py-1.5 text-sm font-semibold text-white">Escalar a inusual</button>
+      </form>
+      {% else %}{% badge a.get_estado_display a.estado %}{% endif %}
+    </li>
+    {% empty %}<li class="px-6 py-10 text-center text-sm text-slate-500">No hay alertas en este estado.</li>{% endfor %}
+  </ul>
+</section>
+{% with params="estado="|add:estado %}{% include "partials/paginacion.html" %}{% endwith %}
+{% endblock %}

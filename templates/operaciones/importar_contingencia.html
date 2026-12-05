@@ -1,0 +1,185 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Importar Operaciones de Contingencia{% endblock %}
+{% block seccion %}Caja · Contingencia (Anexo VII · Art. 32.5){% endblock %}
+{% block encabezado %}Importar Lote de Contingencia{% endblock %}
+{% block acciones %}
+  <a href="{% url 'operaciones_contingencia' %}" target="_blank" class="rounded-lg bg-oro-500 px-4 py-2 text-sm font-semibold text-tinta-900 shadow-sm hover:bg-oro-400">
+    Abrir Terminal Offline
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-3">
+  <!-- Tarjeta de carga de archivo -->
+  <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 lg:col-span-1">
+    <h3 class="text-base font-semibold text-slate-900">Cargar archivo exportado</h3>
+    <p class="mt-1 text-xs text-slate-500">Suba el archivo <code>.json</code> o <code>.csv</code> descargado desde la Terminal de Contingencia de caja cuando vuelva el enlace.</p>
+
+    <form method="post" enctype="multipart/form-data" class="mt-5 space-y-4">{% csrf_token %}
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Archivo de contingencia</label>
+        <input type="file" name="archivo" accept=".json,.csv" required class="block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-tinta-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-tinta-700">
+      </div>
+
+      <div class="rounded-lg bg-amber-50 p-3 text-xs text-amber-800 border border-amber-200">
+        <strong>Aviso Art. 32.5:</strong> Las operaciones se registrarán con su fecha y hora original y la marca oficial de <em>digitalizada desde contingencia</em>.
+      </div>
+
+      <button type="submit" class="w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800">
+        Procesar y Cargar al Sistema
+      </button>
+    </form>
+
+    <div class="mt-6 border-t border-slate-100 pt-4">
+      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">¿No tiene internet en una caja?</h4>
+      <p class="mt-1 text-xs text-slate-600">Copie el archivo <code>contingencia_caja.html</code> al escritorio de la computadora de caja. Funciona 100% offline sin conexión.</p>
+      <a href="{% url 'operaciones_contingencia' %}" target="_blank" class="mt-2 inline-block text-xs font-medium text-oro-600 hover:underline">
+        Ver plantilla HTML de caja &rarr;
+      </a>
+    </div>
+  </div>
+
+  <!-- Resultados de la carga -->
+  <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
+    <h3 class="text-base font-semibold text-slate-900">Resultados de la última importación</h3>
+    
+    {% if creadas %}
+    <div class="mt-4 overflow-x-auto">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">Operaciones procesadas con éxito ({{ creadas|length }})</p>
+      <table class="min-w-full divide-y divide-slate-200 text-xs">
+        <thead class="bg-slate-50 text-left font-semibold text-slate-600">
+          <tr>
+            <th class="px-3 py-2">Correlativo</th>
+            <th class="px-3 py-2">Cliente</th>
+            <th class="px-3 py-2">Tipo / Sorteo</th>
+            <th class="px-3 py-2 text-right">Monto</th>
+            <th class="px-3 py-2">Estado</th>
+            <th class="px-3 py-2 text-center">Acta Firmada</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for op in creadas %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono font-medium text-tinta-900">
+              <a href="{% url 'operacion_detalle' op.id %}" target="_blank" class="text-oro-600 hover:underline">{{ op.correlativo }}</a>
+            </td>
+            <td class="px-3 py-2">
+              <div class="font-medium text-slate-900">{{ op.cliente }}</div>
+              <div class="text-[10px] text-slate-500">{{ op.cliente_documento }}</div>
+            </td>
+            <td class="px-3 py-2">
+              {% if op.es_premio %}
+                <span class="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">PREMIO / SORTEO</span>
+                {% if op.nombre_promocion %}<div class="text-[11px] font-medium text-slate-700 mt-0.5">{{ op.nombre_promocion }}</div>{% endif %}
+              {% else %}
+                <span class="text-slate-600">Canje normal</span>
+              {% endif %}
+            </td>
+            <td class="px-3 py-2 text-right font-mono font-medium">{{ op.moneda }} {{ op.monto|floatformat:2 }}</td>
+            <td class="px-3 py-2 font-medium">{{ op.estado }}</td>
+            <td class="px-3 py-2 text-center">
+              {% if op.es_premio %}
+                {% if op.tiene_acta %}
+                  <span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">✓ Adjuntada</span>
+                {% else %}
+                  <form action="{% url 'operacion_subir_acta' op.id %}" method="post" enctype="multipart/form-data" class="inline-flex items-center gap-1.5">{% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <label class="cursor-pointer rounded bg-oro-500 px-2 py-1 text-[11px] font-semibold text-tinta-900 hover:bg-oro-400">
+                      <span>Subir acta</span>
+                      <input type="file" name="acta_entrega" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="this.form.submit()">
+                    </label>
+                  </form>
+                {% endif %}
+              {% else %}
+                <span class="text-slate-400">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if errores %}
+    <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4">
+      <p class="text-xs font-semibold uppercase tracking-wider text-rose-800">Observaciones detectadas ({{ errores|length }})</p>
+      <ul class="mt-2 list-disc pl-5 text-xs text-rose-700 space-y-1">
+        {% for err in errores %}
+        <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if not creadas and not errores %}
+    <div class="py-8 text-center text-slate-400">
+      <p class="text-sm">Seleccione un archivo de contingencia a la izquierda para procesar las operaciones del turno.</p>
+    </div>
+    {% endif %}
+
+    <!-- Sección de Premios y Sorteos de contingencia pendientes de subir Acta Escaneada -->
+    {% if premios_pendientes %}
+    <div class="mt-8 border-t border-slate-200 pt-6">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h4 class="text-sm font-bold text-slate-900">Premios y Sorteos de Contingencia sin Acta Firmada</h4>
+          <p class="text-xs text-slate-500">Obligatorio por Art. 33.2 Res. SBS 01015-2026. Suba la foto o escaneo del acta firmada por el ganador.</p>
+        </div>
+        <span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">{{ premios_pendientes|length }} pendientes</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-50 text-left font-semibold text-slate-600">
+            <tr>
+              <th class="px-3 py-2">Fecha / Operación</th>
+              <th class="px-3 py-2">Ganador (Cliente)</th>
+              <th class="px-3 py-2">Sorteo / Premio</th>
+              <th class="px-3 py-2 text-right">Monto</th>
+              <th class="px-3 py-2 text-center">Adjuntar Acta Firmada</th>
+              <th class="px-3 py-2 text-center">Formato</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for p in premios_pendientes %}
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-mono">
+                <a href="{% url 'operacion_detalle' p.pk %}" target="_blank" class="font-bold text-oro-600 hover:underline">{{ p.correlativo }}</a>
+                <div class="text-[10px] text-slate-500">{{ p.fecha_hora|date:"d/m/Y H:i" }} · {{ p.sala.nombre }}</div>
+              </td>
+              <td class="px-3 py-2">
+                <div class="font-medium text-slate-900">{{ p.cliente_nombre }}</div>
+                <div class="text-[10px] text-slate-500">{{ p.cliente_tipo_documento }} {{ p.cliente_numero_documento }}</div>
+              </td>
+              <td class="px-3 py-2">
+                <div class="font-medium text-slate-800">{{ p.nombre_promocion|default:"Sorteo / Promoción" }}</div>
+                <div class="text-[10px] text-slate-500">{{ p.descripcion_premio|default:"Premio entregado" }}</div>
+              </td>
+              <td class="px-3 py-2 text-right font-mono font-medium">{{ p.moneda }} {{ p.monto|floatformat:2 }}</td>
+              <td class="px-3 py-2 text-center">
+                <form action="{% url 'operacion_subir_acta' p.pk %}" method="post" enctype="multipart/form-data" class="inline-flex items-center gap-1">{% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <label class="cursor-pointer inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm hover:bg-emerald-800">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <span>Subir escaneo</span>
+                    <input type="file" name="acta_entrega" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="this.form.submit()">
+                  </label>
+                </form>
+              </td>
+              <td class="px-3 py-2 text-center">
+                <a href="{% url 'operacion_acta_premio' p.pk %}" title="Descargar plantilla Word prellenada" class="inline-flex items-center text-xs text-slate-500 hover:text-slate-800">
+                  <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono font-semibold">Word DOCX</span>
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

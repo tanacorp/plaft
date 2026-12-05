@@ -1,0 +1,12 @@
+{
+  "name": "plaft-gaming-ui",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -c frontend/tailwind.config.js -i frontend/app.css -o static/css/app.css --minify",
+    "watch:css": "tailwindcss -c frontend/tailwind.config.js -i frontend/app.css -o static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "0.5.9",
+    "tailwindcss": "3.4.16"
+  }
+}

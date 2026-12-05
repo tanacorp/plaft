@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Registro de operaciones{% endblock %}
+{% block seccion %}Art. 32 · Registro de Operaciones (confidencial){% endblock %}
+{% block encabezado %}Registro de operaciones{% endblock %}
+{% block acciones %}
+  {% if user.rol == "OFICIAL" or user.rol == "AUDITOR" or user.is_superuser %}
+  <a href="{% url 'operaciones_exportar' %}?{{ params }}" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-medium shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">{% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Excel</a>
+  {% endif %}
+  {% if user.rol != "AUDITOR" %}<a href="{% url 'operacion_nueva' %}" class="rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Registrar</a>{% endif %}
+{% endblock %}
+{% block content %}
+<form class="mb-4 grid gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2 lg:grid-cols-6">
+  <div><label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Desde</label>{{ form.desde }}</div>
+  <div><label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Hasta</label>{{ form.hasta }}</div>
+  <div><label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Empresa</label>{{ form.empresa }}</div>
+  <div><label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Sala</label>{{ form.sala }}</div>
+  <div><label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tipo</label>{{ form.tipo }}</div>
+  <div><label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Estado</label>{{ form.estado }}</div>
+  <div class="lg:col-span-3"><label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Búsqueda rápida</label>{{ form.q }}</div>
+  <div class="flex items-center lg:col-span-2 pt-5"><label class="flex items-center gap-2 text-sm text-slate-600">{{ form.solo_normativo }} Sólo umbral normativo (UIF)</label></div>
+  <div class="flex gap-2 items-end justify-end"><a href="{% url 'operaciones' %}" class="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Limpiar</a><button class="rounded-lg bg-tinta-900 px-5 py-2 text-sm font-semibold text-white">Filtrar</button></div>
+</form>
+<p class="mb-3 text-sm text-slate-600"><b class="tabular">{{ totales.n|default:0 }}</b> operaciones · <b class="tabular">{{ totales.total|soles }}</b> (excluye rechazadas)</p>
+<section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <tr><th class="px-5 py-3">Correlativo</th><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Cliente</th><th class="px-5 py-3">Operación</th><th class="px-5 py-3">Sala</th><th class="px-5 py-3 text-right">Monto</th><th class="px-5 py-3 text-right">S/</th><th class="px-5 py-3">Estado</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for op in pagina %}
+      <tr class="cursor-pointer hover:bg-slate-50" onclick="location.href='{% url 'operacion_detalle' op.pk %}'">
+        <td class="px-5 py-3 font-mono text-xs">{{ op.correlativo }}{% if op.supera_umbral_normativo %}<span class="ml-1.5 rounded bg-tinta-900 px-1 py-0.5 text-[10px] font-semibold text-oro-400" title="Supera umbral normativo">UIF</span>{% endif %}</td>
+        <td class="px-5 py-3 tabular text-slate-600">{{ op.fecha_hora|date:"d/m/Y H:i" }}</td>
+        <td class="px-5 py-3"><p class="font-medium">{{ op.cliente_nombre }}</p><p class="text-xs text-slate-500">{{ op.cliente_tipo_documento }} {{ op.cliente_numero_documento }}{% if op.regimen == "REFORZADO" %} · <span class="text-violet-700">Reforzado</span>{% endif %}</p></td>
+        <td class="px-5 py-3">{{ op.get_modalidad_display }}</td>
+        <td class="px-5 py-3 text-slate-600">{{ op.sala }}</td>
+        <td class="px-5 py-3 text-right tabular">{{ op.monto|dinero:op.moneda }}</td>
+        <td class="px-5 py-3 text-right font-semibold tabular">{{ op.monto_pen|soles }}</td>
+        <td class="px-5 py-3">{% badge op.get_estado_display op.estado %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="8" class="px-5 py-10 text-center text-slate-500">Sin operaciones para los filtros elegidos.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% include "partials/paginacion.html" %}
+{% endblock %}

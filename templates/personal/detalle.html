@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}{{ c }}{% endblock %}
+{% block seccion %}{{ c.get_tipo_display }} · {{ c.cargo }}{% if c.sala %} · {{ c.sala }}{% endif %}{% endblock %}
+{% block encabezado %}{{ c.nombre_completo }}{% endblock %}
+{% block acciones %}{% if user.rol != "AUDITOR" %}<a href="{% url 'colaborador_editar' c.pk %}" class="rounded-lg bg-white px-4 py-2 text-sm font-medium shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">Editar datos</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div class="flex items-center justify-between"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Anexo IV</p>{% semaforo c.anexo_iv_vigente "Vigente" "Pendiente" %}</div>
+    <p class="mt-2 text-sm text-slate-600">DJ de directores y trabajadores. Se actualiza cada enero.</p>
+    {% if user.rol != "AUDITOR" %}<a href="{% url 'colaborador_anexo_iv' c.pk %}" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-oro-500 hover:underline">{% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Descargar prellenado</a>{% endif %}
+  </div>
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div class="flex items-center justify-between"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Anexo V</p>{% semaforo c.anexo_v_al_dia "Firmado" "Pendiente" %}</div>
+    <p class="mt-2 text-sm text-slate-600">Recepción del Manual v{{ MANUAL_VERSION }} y del Código. Plazo: 30 días.</p>
+    {% if user.rol != "AUDITOR" %}<a href="{% url 'colaborador_anexo_v' c.pk %}" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-oro-500 hover:underline">{% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Descargar prellenado</a>{% endif %}
+  </div>
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div class="flex items-center justify-between"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Antecedentes</p>{% if c.puesto_sensible %}{% semaforo c.antecedentes_completos "Completos" "Faltan" %}{% else %}{% badge "No exigido" tono="gris" %}{% endif %}</div>
+    <p class="mt-2 text-sm text-slate-600">Certificados policiales y penales para caja, supervisión, tesorería y promociones (Art. 25.3).</p>
+  </div>
+</div>
+<section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <div class="border-b border-slate-100 px-6 py-4"><h2 class="font-semibold text-tinta-900">Legajo PLAFT</h2></div>
+  <ul class="divide-y divide-slate-100">
+    {% for d in declaraciones %}
+    <li class="flex items-center gap-4 px-6 py-3">
+      <div class="grid h-9 w-9 place-items-center rounded-lg bg-slate-100 text-slate-600">{% include "partials/icono.html" with n="documento" c="h-4 w-4" %}</div>
+      <div class="min-w-0 flex-1"><p class="text-sm font-medium">{{ d.get_tipo_display }}{% if d.version_manual %} · Manual v{{ d.version_manual }}{% endif %}</p>
+        <p class="text-xs text-slate-500">{{ d.fecha_firma|date:"d/m/Y" }}{% if d.vigente_hasta %} · vigente hasta {{ d.vigente_hasta|date:"d/m/Y" }}{% endif %} · {{ d.subido_por }}{% if d.observaciones %} · {{ d.observaciones }}{% endif %}</p></div>
+      <a href="{% url 'colaborador_dj_descargar' d.pk %}" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-tinta-900">{% include "partials/icono.html" with n="descarga" %}</a>
+    </li>
+    {% empty %}<li class="px-6 py-6 text-center text-sm text-slate-500">Sin documentos cargados.</li>{% endfor %}
+  </ul>
+  {% if user.rol != "AUDITOR" %}
+  <form method="post" action="{% url 'colaborador_subir_dj' c.pk %}" enctype="multipart/form-data" class="grid gap-4 border-t border-slate-100 bg-slate-50/60 px-6 py-5 sm:grid-cols-2 lg:grid-cols-4">
+    {% csrf_token %}
+    <p class="flex items-center gap-2 text-sm font-semibold text-tinta-900 sm:col-span-2 lg:col-span-4">{% include "partials/icono.html" with n="subida" c="h-4 w-4 text-oro-500" %} Subir documento firmado</p>
+    {% campo dj_form.tipo "lg:col-span-2" %}{% campo dj_form.fecha_firma %}{% campo dj_form.version_manual %}
+    {% campo dj_form.archivo "sm:col-span-2" %}{% campo dj_form.observaciones %}
+    <div class="flex items-end"><button class="w-full rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Subir</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

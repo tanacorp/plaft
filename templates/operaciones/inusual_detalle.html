@@ -1,0 +1,149 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}{{ oi.codigo }}{% endblock %}
+{% block seccion %}Operación inusual · Canal Reservado (Art. 42){% endblock %}
+{% block encabezado %}{{ oi.codigo }}{% endblock %}
+{% block acciones %}
+  {% badge oi.get_conclusion_display oi.conclusion %}
+  <a href="{% url 'inusual_anexo_viii' oi.pk %}" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-medium shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">
+    {% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Anexo VIII
+  </a>
+  {% if oi.conclusion == "SOSPECHOSA" %}
+  <a href="{% url 'inusual_expediente_ros' oi.pk %}" class="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-800">
+    {% include "partials/icono.html" with n="documento" c="h-4 w-4" %} Expediente ROS (UIF)
+  </a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<!-- Alertas de plazo normativo SBS -->
+{% if oi.ros_pendiente %}
+<div class="mb-6 rounded-xl border border-rose-300 bg-rose-50 px-5 py-4 text-sm text-rose-900 shadow-sm">
+  <div class="flex items-center justify-between">
+    <div>
+      <p class="font-bold text-base text-rose-900">⚠️ OPERACIÓN CALIFICADA COMO SOSPECHOSA (ROS)</p>
+      <p class="mt-1">Debe remitir el ROS a la UIF-Perú a través del sistema ROSEL/SISDEL dentro de las <b>24 horas</b> siguientes a su calificación (Art. 41.1).</p>
+      <p class="mt-1 text-xs text-rose-700 font-mono">Plazo límite fatal: {{ oi.plazo_ros|date:"d/m/Y H:i" }}</p>
+    </div>
+    <div class="shrink-0">
+      <a href="{% url 'inusual_expediente_ros' oi.pk %}" class="rounded-lg bg-rose-700 px-4 py-2 text-xs font-bold text-white hover:bg-rose-800 shadow">Descargar Expediente ROS .docx</a>
+    </div>
+  </div>
+</div>
+{% elif oi.plazo_vencido %}
+<div class="mb-6 rounded-xl border border-rose-300 bg-rose-50 px-5 py-4 text-sm text-rose-900">
+  <b>Plazo de calificación vencido (Art. 40.2).</b> Se superó el plazo máximo legal de 15 días hábiles (venció el {{ oi.fecha_limite_calificacion|date:"d/m/Y" }}). Es obligatorio que el Oficial de Cumplimiento fundamente el motivo del exceso de plazo en el formulario antes de guardar.
+</div>
+{% elif oi.conclusion == "EN_ANALISIS" %}
+<div class="mb-6 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-sm text-sm">
+  <div class="flex items-center gap-3">
+    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ oi.semaforo_plazo.badge_class }}">
+      Plazo de calificación: {{ oi.semaforo_plazo.texto }}
+    </span>
+    <span class="text-xs text-slate-500">Fecha límite: <b class="text-slate-800">{{ oi.fecha_limite_calificacion|date:"d/m/Y" }}</b> (15 días hábiles contados desde la recepción)</span>
+  </div>
+  <span class="text-xs font-mono text-slate-400">Art. 40.2 Res. SBS N° 01015-2026</span>
+</div>
+{% endif %}
+
+<div class="grid gap-6 xl:grid-cols-2">
+  <!-- Reporte interno -->
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="font-semibold text-tinta-900">1. Reporte Interno de Sala</h2>
+      <span class="text-xs font-mono text-slate-500">{{ oi.codigo }}</span>
+    </div>
+    <dl class="space-y-3 text-sm">
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Detección y Sala</dt>
+        <dd class="font-medium text-slate-800">{{ oi.fecha_hora_deteccion|date:"d/m/Y H:i" }} · {{ oi.sala }} ({{ oi.sala.empresa.razon_social|default:"Sin empresa" }})</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Quién detecta</dt>
+        <dd class="text-slate-700">{{ oi.detectado_por }} ({{ oi.cargo_detector }}) · Reportado por: {{ oi.reportado_por }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Cliente / Participante</dt>
+        <dd class="text-slate-800">
+          {% if oi.cliente %}
+            <a href="{% url 'cliente_detalle' oi.cliente_id %}" class="font-semibold text-oro-500 hover:underline">{{ oi.cliente }}</a>
+            <span class="text-xs text-slate-500">({{ oi.cliente.tipo_documento }} {{ oi.cliente.numero_documento }})</span>
+          {% else %}
+            <span class="font-medium">{{ oi.cliente_no_identificado }}</span>
+          {% endif %}
+          · Condición: {{ oi.get_condicion_participante_display }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Operación reportada</dt>
+        <dd class="text-slate-800">
+          <span class="font-medium">{{ oi.tipo_operacion }}</span>
+          {% if oi.monto %} · <b class="tabular text-tinta-900">{{ oi.monto|dinero:oi.moneda }}</b>{% endif %}
+          · Medio: {{ oi.get_medio_pago_display|default:oi.forma_pago|default:"Efectivo" }}
+          · Estado: {% if oi.realizada %}<span class="text-emerald-700 font-medium">Realizada</span>{% else %}<span class="text-amber-700 font-medium">Intentada</span>{% endif %}
+          {% if oi.operacion %} · <a class="text-oro-500 hover:underline font-mono text-xs" href="{% url 'operacion_detalle' oi.operacion_id %}">{{ oi.operacion.correlativo }}</a>{% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Origen de fondos / Comprobante</dt>
+        <dd class="text-slate-700">{{ oi.origen_fondos|default:"—" }} · {{ oi.numero_comprobante|default:"—" }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Descripción cronológica de hechos</dt>
+        <dd class="whitespace-pre-line rounded-lg bg-slate-50 p-3 text-slate-700 border border-slate-200 mt-1">{{ oi.descripcion_hechos }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Señales de alerta ({{ oi.get_fuente_senal_display }})</dt>
+        <dd class="whitespace-pre-line rounded-lg bg-amber-50/50 p-3 text-amber-950 border border-amber-200 mt-1 text-xs font-mono">{{ oi.senales_alerta }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Evidencia documental o fílmica</dt>
+        <dd class="text-slate-700">
+          {{ oi.evidencia_descripcion|default:"Sin descripción" }}
+          {% if oi.evidencia %}
+            · <a class="font-semibold text-oro-500 hover:underline" href="{% url 'inusual_evidencia' oi.pk %}">Descargar evidencia adjunta</a>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-slate-500">Fecha de recepción por el Oficial de Cumplimiento</dt>
+        <dd class="text-slate-700">{{ oi.recibido_en|date:"d/m/Y H:i"|default:"—" }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Calificación exclusiva del OC -->
+  <form method="post" enctype="multipart/form-data" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    {% csrf_token %}
+    <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+      <h2 class="font-semibold text-tinta-900">2. Análisis y Calificación del OC (Art. 39 y 40)</h2>
+      <span class="text-xs text-rose-600 font-medium">Canal reservado</span>
+    </div>
+
+    {% for f in form %}
+      {% if f.name == "constancia_ros" and oi.constancia_ros %}
+        <div class="rounded-lg bg-slate-50 p-3 border border-slate-200">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Cargo actual de recepción SISDEL/UIF</label>
+          <a href="{% url 'inusual_constancia_ros' oi.pk %}" class="inline-flex items-center gap-1 text-sm font-semibold text-oro-500 hover:underline">
+            📄 Ver cargo registrado ({{ oi.constancia_ros.name }})
+          </a>
+          <div class="mt-2">
+            <span class="text-xs text-slate-500">Actualizar archivo de cargo:</span>
+            {{ f }}
+          </div>
+        </div>
+      {% else %}
+        {% campo f %}
+      {% endif %}
+    {% endfor %}
+
+    {% if user.es_oficial %}
+    <div class="pt-2">
+      <button type="submit" class="w-full rounded-lg bg-tinta-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+        Guardar calificación y sustento
+      </button>
+    </div>
+    {% else %}
+    <p class="text-xs text-slate-500 italic text-center">Solo el Oficial de Cumplimiento puede emitir y calificar el análisis legal (Art. 39).</p>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

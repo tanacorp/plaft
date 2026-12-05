@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Personal{% endblock %}
+{% block seccion %}Art. 25 · Conocimiento de directores y trabajadores{% endblock %}
+{% block encabezado %}Directores y trabajadores{% endblock %}
+{% block acciones %}{% if user.rol != "AUDITOR" %}<a href="{% url 'colaborador_nuevo' %}" class="rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Nuevo</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Comprendidos</p><p class="mt-2 font-display text-3xl tabular">{{ n_comprendidos }}</p></div>
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Anexo IV vigente</p><p class="mt-2 font-display text-3xl tabular">{{ con_anexo_iv }}<span class="text-lg text-slate-400"> / {{ n_comprendidos }}</span></p></div>
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Anexo V · Manual v{{ MANUAL_VERSION }}</p><p class="mt-2 font-display text-3xl tabular">{{ con_anexo_v }}<span class="text-lg text-slate-400"> / {{ n_comprendidos }}</span></p></div>
+</div>
+<form class="mb-4 flex flex-wrap gap-3">
+  <input name="q" value="{{ q }}" placeholder="Nombre o documento" class="min-w-[16rem] flex-1 rounded-lg border-slate-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+  <select name="estado" class="rounded-lg border-slate-300 text-sm"><option value="">Todos</option><option value="pendientes" {% if estado == "pendientes" %}selected{% endif %}>Con pendientes</option></select>
+  <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="cesados" value="1" class="rounded border-slate-300" {% if request.GET.cesados %}checked{% endif %}> Incluir cesados</label>
+  <button class="rounded-lg bg-white px-4 text-sm font-medium shadow-sm ring-1 ring-slate-300">Filtrar</button>
+</form>
+<section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <tr><th class="px-5 py-3">Nombre</th><th class="px-5 py-3">Cargo</th><th class="px-5 py-3">Ingreso</th><th class="px-5 py-3">Anexo IV</th><th class="px-5 py-3">Anexo V</th><th class="px-5 py-3">Antecedentes</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for c in colaboradores %}
+      <tr class="cursor-pointer hover:bg-slate-50" onclick="location.href='{% url 'colaborador_detalle' c.pk %}'">
+        <td class="px-5 py-3"><p class="font-medium text-tinta-900">{{ c.apellidos }}, {{ c.nombres }}</p><p class="text-xs text-slate-500">{{ c.get_tipo_display }}{% if not c.comprendido %} · no comprendido (Art. 1.3){% endif %}</p></td>
+        <td class="px-5 py-3">{{ c.cargo }}{% if c.sala %}<span class="block text-xs text-slate-500">{{ c.sala }}</span>{% endif %}</td>
+        <td class="px-5 py-3 tabular">{{ c.fecha_ingreso|date:"d/m/Y" }}</td>
+        {% if c.comprendido %}
+        <td class="px-5 py-3">{% semaforo c.anexo_iv_vigente "Vigente" "Pendiente" %}</td>
+        <td class="px-5 py-3">{% semaforo c.anexo_v_al_dia "Firmado" "Pendiente" %}</td>
+        <td class="px-5 py-3">{% if c.puesto_sensible %}{% semaforo c.antecedentes_completos "Completos" "Faltan" %}{% else %}<span class="text-slate-400">No exigido</span>{% endif %}</td>
+        {% else %}<td colspan="3" class="px-5 py-3 text-slate-400">Exceptuado</td>{% endif %}
+      </tr>
+      {% empty %}<tr><td colspan="6" class="px-5 py-10 text-center text-slate-500">Sin registros.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

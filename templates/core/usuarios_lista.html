@@ -1,0 +1,136 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Usuarios y Accesos{% endblock %}
+{% block seccion %}Administración · Cuentas de Acceso{% endblock %}
+{% block encabezado %}Usuarios del Sistema{% endblock %}
+{% block acciones %}
+  <a href="{% url 'usuario_crear' %}" class="rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+    + Nuevo Usuario
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Filtros de búsqueda -->
+<div class="mb-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+  <form method="get" class="grid gap-3 sm:grid-cols-4">
+    <div>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Buscar</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Usuario, nombre, código..." class="w-full rounded-lg border-slate-300 text-sm">
+    </div>
+    <div>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Rol</label>
+      <select name="rol" class="w-full rounded-lg border-slate-300 text-sm">
+        <option value="">Todos los roles</option>
+        {% for val, label in roles %}
+        <option value="{{ val }}" {% if rol_actual == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Sala</label>
+      <select name="sala" class="w-full rounded-lg border-slate-300 text-sm">
+        <option value="">Todas las salas</option>
+        {% for s in salas %}
+        <option value="{{ s.pk }}" {% if sala_actual == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.nombre }} ({{ s.empresa.razon_social|default:"Sin empresa" }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="flex items-end gap-2">
+      <button type="submit" class="flex-1 rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Filtrar</button>
+      {% if q or rol_actual or sala_actual %}
+      <a href="{% url 'usuarios' %}" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200">Limpiar</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Listado de Usuarios -->
+<section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <tr>
+        <th class="px-5 py-3">Usuario</th>
+        <th class="px-5 py-3">Nombre completo</th>
+        <th class="px-5 py-3">Rol</th>
+        <th class="px-5 py-3">Sala y Empresa</th>
+        <th class="px-5 py-3">Cód. Interno</th>
+        <th class="px-5 py-3 text-center">PIN Caja</th>
+        <th class="px-5 py-3 text-center">Estado</th>
+        <th class="px-5 py-3 text-right">Acciones</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for u in usuarios %}
+      <tr class="{% if not u.is_active %}opacity-50 bg-slate-50/50{% endif %}">
+        <td class="px-5 py-3 font-medium text-slate-900">
+          {{ u.username }}
+          {% if u.is_superuser %}
+          <span class="ml-1 inline-block rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-bold text-purple-700">SUPERADMIN</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3">
+          <p class="font-medium text-slate-800">{{ u.get_full_name|default:"—" }}</p>
+          {% if u.email %}<p class="text-xs text-slate-500">{{ u.email }}</p>{% endif %}
+        </td>
+        <td class="px-5 py-3">
+          {% if u.rol == "OFICIAL" %}
+            <span class="inline-flex rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">Oficial de Cumplimiento</span>
+          {% elif u.rol == "ADMINISTRADOR" %}
+            <span class="inline-flex rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">Admin (Apoyo OC)</span>
+          {% elif u.rol == "SUPERVISOR" %}
+            <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Supervisor de Sala</span>
+          {% elif u.rol == "CAJERO" %}
+            <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Cajero</span>
+          {% elif u.rol == "GERENCIA" %}
+            <span class="inline-flex rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">Gerencia General</span>
+          {% elif u.rol == "RRHH" %}
+            <span class="inline-flex rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-semibold text-teal-800">RR.HH.</span>
+          {% else %}
+            <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800">{{ u.get_rol_display }}</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3">
+          {% if u.sala %}
+            <p class="font-medium text-slate-800">{{ u.sala.nombre }}</p>
+            {% if u.sala.empresa %}
+            <p class="text-xs text-slate-500">{{ u.sala.empresa.razon_social }}</p>
+            {% endif %}
+          {% else %}
+            <span class="text-xs text-slate-400">Acceso Central / Multi-sala</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ u.codigo_interno|default:"—" }}</td>
+        <td class="px-5 py-3 text-center">
+          {% if u.pin_autorizacion %}
+            <span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700" title="PIN configurado">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Sí
+            </span>
+          {% else %}
+            <span class="text-xs text-slate-400">—</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3 text-center">
+          {% if u.is_active %}
+            <span class="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Activo</span>
+          {% else %}
+            <span class="inline-block rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800">Inactivo</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3 text-right space-x-2">
+          <a href="{% url 'usuario_editar' u.pk %}" class="text-xs font-semibold text-oro-600 hover:underline">Editar</a>
+          {% if u.pk != user.pk %}
+          <a href="{% url 'usuario_toggle' u.pk %}" onclick="return confirm('¿Desea cambiar el estado de este usuario?')" class="text-xs font-medium {% if u.is_active %}text-rose-600 hover:text-rose-800{% else %}text-emerald-600 hover:text-emerald-800{% endif %}">
+            {% if u.is_active %}Desactivar{% else %}Activar{% endif %}
+          </a>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" class="px-5 py-8 text-center text-slate-500">No se encontraron usuarios con los criterios indicados.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+

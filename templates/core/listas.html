@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Listas{% endblock %}
+{% block seccion %}Título VI · Listas, sanciones financieras dirigidas y congelamiento{% endblock %}
+{% block encabezado %}Listas de vigilancia{% endblock %}
+{% block acciones %}
+  <form method="post" action="{% url 'ejecutar_cruce_listas' %}">
+    {% csrf_token %}
+    <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+      {% include "partials/icono.html" with n="escudo" c="h-4 w-4 text-oro-400" %}
+      ⚡ Ejecutar cruce de listas (Art. 29.4)
+    </button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap gap-3">
+  {% for r in resumen %}<span class="rounded-full bg-white px-4 py-1.5 text-sm shadow-sm ring-1 ring-slate-200"><b class="tabular">{{ r.n }}</b> · {{ r.tipo_lista }}</span>{% empty %}<span class="text-sm text-slate-500">Sin listas cargadas.</span>{% endfor %}
+</div>
+<div class="grid gap-6 xl:grid-cols-3">
+  <div class="space-y-6">
+    <form method="post" enctype="multipart/form-data" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      {% csrf_token %}<h2 class="font-semibold text-tinta-900">Cargar lista (CSV)</h2>
+      {% for f in carga %}{% campo f %}{% endfor %}
+      <button class="w-full rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Cargar</button>
+    </form>
+    <form method="post" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      {% csrf_token %}<h2 class="font-semibold text-tinta-900">Agregar un registro</h2>
+      {% for f in form %}{% campo f %}{% endfor %}
+      <button class="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-tinta-900 hover:bg-slate-50">Agregar</button>
+    </form>
+  </div>
+  <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 xl:col-span-2">
+    <form class="flex gap-3 border-b border-slate-100 p-4">
+      <input name="q" value="{{ q }}" placeholder="Buscar por nombre o documento" class="flex-1 rounded-lg border-slate-300 text-sm focus:border-amber-500 focus:ring-amber-500">
+      <button class="rounded-lg bg-slate-100 px-4 text-sm font-medium">Buscar</button>
+    </form>
+    <table class="min-w-full divide-y divide-slate-100 text-sm">
+      <thead class="text-left text-xs font-semibold uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-3">Nombre</th><th class="px-5 py-3">Documento</th><th class="px-5 py-3">Lista</th><th class="px-5 py-3">Referencia</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for r in registros %}<tr><td class="px-5 py-2.5 font-medium">{{ r.nombre }}</td><td class="px-5 py-2.5">{{ r.numero_documento|default:"—" }}</td><td class="px-5 py-2.5">{% if r.es_csnu %}{% badge r.tipo_lista tono="rojo" %}{% else %}{% badge r.tipo_lista tono="ambar" %}{% endif %}</td><td class="px-5 py-2.5 text-slate-500">{{ r.referencia }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">Sin resultados.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

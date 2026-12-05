@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Bitácora{% endblock %}
+{% block seccion %}Administración{% endblock %}
+{% block encabezado %}Bitácora de accesos{% endblock %}
+{% block acciones %}
+<form method="get" class="flex gap-2">
+  <input name="q" value="{{ q }}" placeholder="Usuario, ruta o IP…"
+    class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-oro-400 focus:outline-none">
+  <button class="rounded-lg bg-tinta-900 px-4 py-1.5 text-sm font-semibold text-white">Buscar</button>
+</form>
+{% endblock %}
+{% block content %}
+<div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 overflow-hidden">
+  <div class="border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+    <p class="text-sm text-slate-500">Art. 35.4 · Registro de todos los accesos autenticados al sistema</p>
+    <span class="text-xs text-slate-400">{{ pagina.paginator.count }} registros</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <tr>
+          <th class="px-4 py-3 text-left">Fecha y hora</th>
+          <th class="px-4 py-3 text-left">Usuario</th>
+          <th class="px-4 py-3 text-left">Método</th>
+          <th class="px-4 py-3 text-left">Ruta</th>
+          <th class="px-4 py-3 text-center">Estado</th>
+          <th class="px-4 py-3 text-left">IP</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for b in pagina %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap">{{ b.fecha|date:"d/m/Y H:i:s" }}</td>
+          <td class="px-4 py-2.5 font-medium text-slate-800">{{ b.usuario.username|default:"—" }}</td>
+          <td class="px-4 py-2.5">
+            <span class="rounded px-1.5 py-0.5 text-xs font-bold
+              {% if b.metodo == 'POST' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-600{% endif %}">
+              {{ b.metodo }}
+            </span>
+          </td>
+          <td class="px-4 py-2.5 text-xs text-slate-600 font-mono max-w-xs truncate">{{ b.ruta }}</td>
+          <td class="px-4 py-2.5 text-center">
+            <span class="rounded px-1.5 py-0.5 text-xs font-bold
+              {% if b.estado_http >= 400 %}bg-rose-100 text-rose-700{% elif b.estado_http >= 300 %}bg-amber-100 text-amber-700{% else %}bg-emerald-100 text-emerald-700{% endif %}">
+              {{ b.estado_http|default:"—" }}
+            </span>
+          </td>
+          <td class="px-4 py-2.5 text-xs font-mono text-slate-500">{{ b.ip|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">Sin registros.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/paginacion.html" with pagina=pagina %}
+</div>
+{% endblock %}

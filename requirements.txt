@@ -1,0 +1,10 @@
+Django>=5.1,<5.3
+psycopg[binary]>=3.2
+python-docx>=1.1
+openpyxl>=3.1
+python-dotenv>=1.0
+cryptography>=42.0
+django-axes>=6.5
+waitress>=3.0
+requests>=2.31
+pywin32>=306; sys_platform == "win32"

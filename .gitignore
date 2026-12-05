@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+*.bak
+.env
+.env.enc
+config.key
+media/
+staticfiles/
+node_modules/
+tailwindcss
+*.sqlite3
+db.sqlite3
+logs/
+.ruff_cache/
+

@@ -1,0 +1,202 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}{{ op.correlativo }}{% endblock %}
+{% block seccion %}{{ op.get_tipo_display }} · {{ op.sala }} · {{ op.fecha_hora|date:"d/m/Y H:i" }}{% endblock %}
+{% block encabezado %}{{ op.correlativo }}{% endblock %}
+{% block acciones %}
+  {% badge op.get_estado_display op.estado %}
+  {% if user.rol != "AUDITOR" %}
+  <a href="{% url 'operacion_anexo_iii' op.pk %}" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-medium shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">{% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Anexo III</a>
+  {% if op.es_premio %}
+  <a href="{% url 'operacion_acta_premio' op.pk %}" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-700">
+    {% include "partials/icono.html" with n="documento" c="h-4 w-4" %} Acta de Premio (.docx)
+  </a>
+  {% endif %}
+  <a href="{% url 'inusual_nueva' %}?operacion={{ op.pk }}" class="rounded-lg bg-white px-3 py-2 text-sm font-medium text-rose-700 shadow-sm ring-1 ring-rose-200 hover:bg-rose-50">Reportar inusual</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if op.estado == "BLOQUEADA" %}
+<div class="mb-6 rounded-xl border border-rose-300 bg-rose-50 p-5 text-rose-900">
+  <p class="font-semibold">Operación detenida por posible coincidencia con listas del CSNU</p>
+  <p class="mt-1 text-sm">No entregue fichas, dinero ni premio. No comente el motivo al cliente. El supervisor comunica al OC de inmediato (Art. 30.1).</p>
+  {% if puede_resolver_csnu %}
+  <form method="post" action="{% url 'operacion_resolver_csnu' op.pk %}" class="mt-4 space-y-3">{% csrf_token %}
+    <textarea name="texto" rows="3" required placeholder="Análisis: nombre, documento, fecha de nacimiento, nacionalidad…" class="w-full rounded-lg border-rose-200 text-sm"></textarea>
+    <div class="flex gap-2"><button name="decision" value="homonimo" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold ring-1 ring-slate-300">Es homónimo – liberar</button>
+      <button name="decision" value="real" class="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white">Coincidencia real – inmovilizar</button></div>
+  </form>{% endif %}
+</div>
+{% elif op.estado == "PENDIENTE" %}
+<div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <p class="font-semibold text-amber-950">Operación retenida – requiere visto bueno de supervisor (Art. 22.7)</p>
+      <ul class="mt-2 list-disc pl-5 text-sm">{% for m in op.motivos_supervisor.splitlines %}<li>{{ m }}</li>{% endfor %}</ul>
+      {% if op.cliente.es_reforzado %}<p class="mt-2 text-sm">Aprobación de Gerencia General del cliente: {% if op.cliente.reforzado_aprobado %}<b>vigente</b> ({{ op.cliente.aprobado_en|date:"d/m/Y" }}){% else %}<b class="text-rose-700">no registrada</b>{% endif %}</p>{% endif %}
+    </div>
+    {% if user.rol != "AUDITOR" %}
+    <form method="post" action="{% url 'operacion_rechazar' op.pk %}" class="flex items-center gap-2">{% csrf_token %}
+      <input name="texto" required placeholder="Motivo interno del rechazo" class="rounded-lg border-amber-300 text-sm">
+      <button class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-50">Rechazar operación</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if puede_aprobar %}
+  <div class="mt-4 border-t border-amber-200/80 pt-3">
+    <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">Aprobación directa con su sesión activa ({{ user.get_rol_display }})</p>
+    <form method="post" action="{% url 'operacion_aprobar' op.pk %}" enctype="multipart/form-data" class="mt-2 flex flex-1 flex-wrap items-end gap-2">{% csrf_token %}
+      <input name="texto" placeholder="Observación de la verificación" class="min-w-[14rem] flex-1 rounded-lg border-amber-300 bg-white text-sm">
+      {% if not op.a_favor_propio and not op.autorizacion_tercero %}<input type="file" name="poder" accept=".pdf,.jpg,.jpeg,.png" class="text-sm">{% endif %}
+      <button class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Aprobar y liberar</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- Autorización in situ con Token / PIN sin cambiar de usuario -->
+  <div class="mt-4 border-t border-amber-200/80 pt-3">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-amber-600 text-xs font-bold text-white">🔑</span>
+      <h4 class="text-sm font-bold text-amber-950">Aprobación in situ con Token / PIN de Supervisor</h4>
+    </div>
+    <p class="mt-0.5 text-xs text-amber-800">Para no cerrar la sesión de caja, el supervisor puede ingresar su PIN o clave aquí para liberar la operación inmediatamente.</p>
+    
+    <form method="post" action="{% url 'operacion_aprobar_token' op.pk %}" enctype="multipart/form-data" class="mt-3 grid gap-3 sm:grid-cols-4">{% csrf_token %}
+      <div>
+        <label class="block text-xs font-medium text-amber-900 mb-1">Supervisor</label>
+        <select name="supervisor_id" required class="w-full rounded-lg border-amber-300 bg-white text-sm py-2 px-2 shadow-sm">
+          <option value="">Seleccione supervisor...</option>
+          {% for sup in supervisores_disponibles %}
+          <option value="{{ sup.pk }}">{{ sup.get_full_name|default:sup.username }} ({{ sup.get_rol_display }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-amber-900 mb-1">PIN / Token</label>
+        <input type="password" name="pin_token" required placeholder="PIN o contraseña" autocomplete="off" class="w-full rounded-lg border-amber-300 bg-white text-sm py-2 px-3 shadow-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-amber-900 mb-1">Observación</label>
+        <input type="text" name="texto" placeholder="Verificación conforme..." class="w-full rounded-lg border-amber-300 bg-white text-sm py-2 px-3 shadow-sm">
+      </div>
+      <div class="flex items-end">
+        <button type="submit" class="w-full rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800">
+          Validar y Liberar
+        </button>
+      </div>
+      {% if not op.a_favor_propio and not op.autorizacion_tercero %}
+      <div class="sm:col-span-4 mt-1">
+        <label class="block text-xs font-medium text-amber-900 mb-1">Poder notarial (requerido para cobro de terceros)</label>
+        <input type="file" name="poder" accept=".pdf,.jpg,.jpeg,.png" class="text-xs text-amber-900">
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 xl:col-span-2">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-5">
+      <div><p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Monto</p>
+        <p class="font-display text-4xl text-tinta-900 tabular">{{ op.monto|dinero:op.moneda }}</p>
+        {% if op.moneda != "PEN" %}<p class="text-sm text-slate-500 tabular">{{ op.monto_pen|soles }} · TC {{ op.tipo_cambio }}</p>{% endif %}</div>
+      <div class="flex flex-wrap gap-2">
+        {% if op.supera_umbral_normativo %}{% badge "Umbral normativo · se remite a UIF" tono="azul" %}{% endif %}
+        {% if op.supera_umbral_interno %}{% badge "Umbral interno" tono="gris" %}{% endif %}
+        {% if op.contingencia %}{% badge "Contingencia (Anexo VII)" tono="ambar" %}{% endif %}
+      </div>
+    </div>
+    <dl class="mt-5 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Modalidad</dt><dd>{{ op.get_modalidad_display }}</dd></div>
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Lugar</dt><dd>{{ op.sala }} · {{ op.lugar }}</dd></div>
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Medio de pago</dt><dd>{{ op.get_medio_pago_display }}{% if op.numero_cuenta %} · {{ op.entidad_financiera }} {{ op.numero_cuenta }}{% endif %}</dd></div>
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Origen de los fondos</dt><dd>{{ op.get_origen_fondos_display }}{% if op.origen_fondos_detalle %} – {{ op.origen_fondos_detalle }}{% endif %}</dd></div>
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Acumulado del cliente en el día</dt><dd class="tabular">{{ op.acumulado_dia_pen|soles }}</dd></div>
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Cajero</dt><dd>{{ op.cajero.get_full_name|default:op.cajero.username }} ({{ op.cajero.codigo_interno|default:"s/c" }})</dd></div>
+      {% if op.es_premio %}
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Promoción / Sorteo</dt><dd>{{ op.get_tipo_promocion_display }} · {{ op.nombre_promocion }}</dd></div>
+      <div><dt class="text-xs uppercase tracking-wide text-slate-500">Descripción del premio</dt><dd>{{ op.descripcion_premio }}{% if op.premio_en_especie %} <span class="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">En especie</span>{% endif %}</dd></div>
+      {% endif %}
+      <div class="sm:col-span-2"><dt class="text-xs uppercase tracking-wide text-slate-500">Beneficiario</dt><dd>{% if op.a_favor_propio %}El propio cliente{% else %}{{ op.get_beneficiario_tipo_display }}: {{ op.beneficiario_nombre }} ({{ op.beneficiario_documento }}){% if op.beneficiario_final %} · BF: {{ op.beneficiario_final }}{% endif %}{% if op.autorizacion_tercero %} · <a class="text-oro-500 hover:underline" href="{% url 'operacion_archivo' op.pk 'poder' %}">poder</a>{% endif %}{% endif %}</dd></div>
+      {% if op.aprobado_por %}<div class="sm:col-span-2"><dt class="text-xs uppercase tracking-wide text-slate-500">Aprobación</dt><dd>{{ op.aprobado_por }} · {{ op.aprobado_en|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+      {% if op.observacion %}<div class="sm:col-span-2"><dt class="text-xs uppercase tracking-wide text-slate-500">Observaciones</dt><dd class="whitespace-pre-line">{{ op.observacion }}</dd></div>{% endif %}
+    </dl>
+    {% if op.es_premio %}
+    <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Acta de Entrega y Recepción de Premio (Art. 33.2 · Res. SBS 01015-2026)</h4>
+          <p class="mt-0.5 text-xs text-amber-800">
+            {% if op.requiere_acta %}
+              Sujeto a acta obligatoria con firma y huella dactilar del ganador (monto &gt; S/ 3,000 o premio en especie).
+            {% else %}
+              Registro formal de entrega con fines de sustento probatorio en auditoría o fiscalización.
+            {% endif %}
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="{% url 'operacion_acta_premio' op.pk %}" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">
+            {% include "partials/icono.html" with n="documento" c="h-3.5 w-3.5 text-amber-600" %} Descargar Acta Prellenada (.docx)
+          </a>
+          {% if op.acta_entrega %}
+            <a href="{% url 'operacion_archivo' op.pk 'acta' %}" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700">
+              {% include "partials/icono.html" with n="descarga" c="h-3.5 w-3.5" %} Ver Acta Firmada
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mt-4 border-t border-amber-200/70 pt-3">
+        {% if op.acta_entrega %}
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 font-medium text-emerald-800">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Acta física firmada y archivada en sistema.
+            </span>
+            {% if user.rol != "AUDITOR" %}
+            <form method="post" action="{% url 'operacion_subir_acta' op.pk %}" enctype="multipart/form-data" class="flex items-center gap-2">
+              {% csrf_token %}
+              <label class="text-xs text-slate-500">Reemplazar scan:</label>
+              <input type="file" name="acta_entrega" accept=".pdf,.jpg,.jpeg,.png" required class="text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white file:px-2.5 file:py-1 file:text-xs file:font-medium file:ring-1 file:ring-slate-300">
+              <button type="submit" class="rounded-md bg-amber-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-800">Actualizar</button>
+            </form>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 font-medium text-amber-900">
+              <span class="h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span>
+              {% if op.requiere_acta %}<b class="text-rose-700">Pendiente:</b> Adjuntar acta física firmada por el ganador y con huella digital.{% else %}Opcional: Adjuntar acta firmada por el ganador.{% endif %}
+            </span>
+            {% if user.rol != "AUDITOR" %}
+            <form method="post" action="{% url 'operacion_subir_acta' op.pk %}" enctype="multipart/form-data" class="flex items-center gap-2">
+              {% csrf_token %}
+              <input type="file" name="acta_entrega" accept=".pdf,.jpg,.jpeg,.png" required class="text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-amber-900 file:ring-1 file:ring-amber-300">
+              <button type="submit" class="rounded-md bg-amber-700 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800">Subir Acta Firmada</button>
+            </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+  <div class="space-y-6">
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cliente al momento de la operación</p>
+      <p class="mt-2 font-medium">{{ op.cliente_nombre }}</p>
+      <p class="text-sm text-slate-600">{{ op.cliente_tipo_documento }} {{ op.cliente_numero_documento }} · {{ op.cliente_edad }} años · {{ op.cliente_nacionalidad|title }}</p>
+      <p class="mt-1 text-sm text-slate-600">{{ op.cliente_domicilio }}</p>
+      <div class="mt-3 flex flex-wrap gap-2">{% badge op.get_regimen_display op.regimen %}{% if op.condicion_pep != "NO" %}{% badge op.get_condicion_pep_display tono="violeta" %}{% endif %}{% semaforo op.dj_vigente_al_registrar "DJ vigente" "DJ no vigente" %}</div>
+      <a href="{% url 'cliente_detalle' op.cliente_id %}" class="mt-3 inline-block text-sm font-medium text-oro-500 hover:underline">Ficha del cliente</a>
+    </section>
+    {% if alertas %}
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Alertas generadas</p>
+      <ul class="space-y-2.5 text-sm">{% for a in alertas %}<li>{% badge a.get_criticidad_display a.criticidad %} <span class="font-medium">{{ a.get_tipo_display }}</span><p class="text-xs text-slate-500">{{ a.descripcion }}</p></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <p class="px-1 text-xs text-slate-400">Conservar hasta {{ op.conservar_hasta|date:"d/m/Y" }} (Art. 35)</p>
+  </div>
+</div>
+{% endblock %}

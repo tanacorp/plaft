@@ -1,0 +1,149 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}{{ c.nombre_completo }}{% endblock %}
+{% block seccion %}{{ c.get_tipo_documento_display }} {{ c.numero_documento }} · Ficha CL-{{ c.pk|stringformat:"06d" }}{% endblock %}
+{% block encabezado %}{{ c.nombre_completo }}{% endblock %}
+{% block acciones %}
+  {% if user.rol != "AUDITOR" %}
+  <a href="{% url 'cliente_editar' c.pk %}" class="rounded-lg bg-white px-4 py-2 text-sm font-medium shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">Editar</a>
+  {% if not c.bloqueado %}<a href="{% url 'operacion_nueva' %}?cliente={{ c.pk }}" class="rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Registrar operación</a>{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if c.bloqueado %}<div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm text-rose-800"><b>Cliente bloqueado.</b> No realizar operaciones. {% if user.es_oficial %}Motivo: {{ c.motivo_bloqueo }}{% endif %}</div>{% endif %}
+{% if c.es_reforzado %}
+<div class="mb-6 rounded-xl border border-violet-200 bg-violet-50 px-5 py-4 text-sm text-violet-900">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div><b>Régimen reforzado</b> — {{ c.motivos_reforzado|join:"; " }}.
+      {% if c.reforzado_aprobado %}Aprobado por {{ c.aprobado_por }} el {{ c.aprobado_en|date:"d/m/Y" }}.{% else %}<span class="font-semibold text-rose-700">Pendiente de aprobación de Gerencia General (Art. 19.3).</span>{% endif %}</div>
+    {% if puede_aprobar and not c.reforzado_aprobado %}
+    <form method="post" action="{% url 'cliente_aprobar' c.pk %}" class="flex gap-2">{% csrf_token %}
+      <button name="decision" value="aprobar" class="rounded-lg bg-violet-700 px-3 py-1.5 text-sm font-semibold text-white">Aceptar relación</button>
+      <button name="decision" value="rechazar" class="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-300">No aceptar</button>
+    </form>{% endif %}
+  </div>
+  {% if c.opinion_oc %}<p class="mt-2 text-violet-800"><b>Opinión del OC:</b> {{ c.opinion_oc }}</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="grid gap-6 xl:grid-cols-3">
+  <div class="space-y-6 xl:col-span-2">
+    <!-- Declaraciones juradas -->
+    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+        <div>
+          <h2 class="font-semibold text-tinta-900">Declaraciones juradas</h2>
+          <p class="text-xs text-slate-500">Vigencia: {% if c.es_reforzado %}6 meses (régimen reforzado){% else %}12 meses (régimen general){% endif %} · Art. 24</p>
+        </div>
+        <div class="flex items-center gap-2">{% semaforo c.dj_vigente "DJ vigente" "Sin DJ vigente" %}
+          <a href="{% url 'cliente_anexo_iii' c.pk %}" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium hover:bg-slate-200">{% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Anexo III prellenado</a>
+          <a href="{% url 'formatos' %}" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium hover:bg-slate-200">Formato SBS</a>
+        </div>
+      </div>
+      <ul class="divide-y divide-slate-100">
+        {% for d in declaraciones %}
+        <li class="flex flex-wrap items-center gap-4 px-6 py-3 {% if d.anulada %}opacity-50{% endif %}">
+          <div class="grid h-9 w-9 place-items-center rounded-lg bg-slate-100 text-slate-600">{% include "partials/icono.html" with n="documento" c="h-4 w-4" %}</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium">{{ d.get_tipo_display }}</p>
+            <p class="text-xs text-slate-500">Firmada {{ d.fecha_firma|date:"d/m/Y" }} · vence {{ d.vigente_hasta|date:"d/m/Y" }} · subida por {{ d.subido_por }}{% if d.anulada %} · ANULADA: {{ d.motivo_anulacion }}{% endif %}</p>
+          </div>
+          {% if not d.anulada %}{% semaforo d.vigente "Vigente" "Vencida" %}{% endif %}
+          <a href="{% url 'cliente_dj_descargar' d.pk %}" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-tinta-900" title="Descargar">{% include "partials/icono.html" with n="descarga" %}</a>
+          {% if user.es_oficial and not d.anulada %}
+          <details class="relative"><summary class="cursor-pointer list-none rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100">Anular</summary>
+            <form method="post" action="{% url 'cliente_dj_anular' d.pk %}" class="absolute right-0 z-10 mt-1 w-64 space-y-2 rounded-xl bg-white p-3 shadow-lg ring-1 ring-slate-200">{% csrf_token %}
+              <input name="motivo" required placeholder="Motivo" class="w-full rounded-lg border-slate-300 text-sm"><button class="w-full rounded-lg bg-rose-600 py-1.5 text-sm font-semibold text-white">Anular</button></form>
+          </details>{% endif %}
+        </li>
+        {% empty %}<li class="px-6 py-6 text-center text-sm text-slate-500">Sin declaraciones cargadas.</li>{% endfor %}
+      </ul>
+      {% if user.rol != "AUDITOR" %}
+      <form method="post" action="{% url 'cliente_subir_dj' c.pk %}" enctype="multipart/form-data" class="grid gap-4 border-t border-slate-100 bg-slate-50/60 px-6 py-5 sm:grid-cols-2 lg:grid-cols-4">
+        {% csrf_token %}
+        <p class="flex items-center gap-2 text-sm font-semibold text-tinta-900 sm:col-span-2 lg:col-span-4">{% include "partials/icono.html" with n="subida" c="h-4 w-4 text-oro-500" %} Subir declaración firmada (PDF, JPG o PNG, máx. 10 MB)</p>
+        {% campo dj_form.tipo "lg:col-span-2" %}{% campo dj_form.fecha_firma %}{% campo dj_form.observaciones %}
+        {% campo dj_form.archivo "sm:col-span-2 lg:col-span-3" %}
+        <div class="flex items-end"><button class="w-full rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Subir</button></div>
+      </form>
+      {% endif %}
+    </section>
+
+    <!-- Operaciones -->
+    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <div class="border-b border-slate-100 px-6 py-4"><h2 class="font-semibold text-tinta-900">Últimas operaciones</h2></div>
+      <table class="min-w-full divide-y divide-slate-100 text-sm">
+        <tbody class="divide-y divide-slate-100">
+          {% for op in operaciones %}
+          <tr class="cursor-pointer hover:bg-slate-50" onclick="location.href='{% url 'operacion_detalle' op.pk %}'">
+            <td class="whitespace-nowrap px-6 py-2.5 tabular text-slate-500">{{ op.fecha_hora|date:"d/m/Y H:i" }}</td><td class="px-6 py-2.5">{{ op.get_modalidad_display }}</td>
+            <td class="px-6 py-2.5 text-slate-500">{{ op.sala }}</td><td class="whitespace-nowrap px-6 py-2.5 text-right font-medium tabular">{{ op.monto_pen|soles }}</td><td class="px-6 py-2.5">{% badge op.get_estado_display op.estado %}</td></tr>
+          {% empty %}<tr><td class="px-6 py-6 text-center text-slate-500">Sin operaciones.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <!-- Verificación de Identidad (KYC) -->
+    <section class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+      <div class="flex items-center gap-4">
+        <div class="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-100 ring-2 ring-slate-200 grid place-items-center text-xl font-bold text-slate-600">
+          {% if c.foto %}
+            <a href="{% url 'cliente_foto' c.pk %}" target="_blank" title="Ver foto">
+              <img src="{% url 'cliente_foto' c.pk %}" alt="Foto {{ c.nombres }}" class="h-full w-full object-cover">
+            </a>
+          {% else %}
+            {{ c.nombres|first }}{{ c.apellido_paterno|first }}
+          {% endif %}
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="font-bold text-slate-900 text-sm truncate">{{ c.nombre_completo }}</p>
+          <p class="text-xs text-slate-500 font-mono">{{ c.tipo_documento }} {{ c.numero_documento }}</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {% if c.documento_identidad_adjunto %}
+              <a href="{% url 'cliente_documento_identidad' c.pk %}" class="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-tinta-900 hover:bg-slate-200">
+                {% include "partials/icono.html" with n="documento" c="h-3.5 w-3.5 text-oro-500" %} Ver DNI/Doc.
+              </a>
+            {% else %}
+              <span class="text-[11px] text-amber-600 font-medium">Sin DNI adjunto</span>
+            {% endif %}
+            {% if c.foto %}
+              <a href="{% url 'cliente_foto' c.pk %}" target="_blank" class="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-tinta-900 hover:bg-slate-200">
+                Foto ✓
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 class="mb-4 font-semibold text-tinta-900">Datos del cliente</h2>
+      <dl class="space-y-3 text-sm">
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Edad</dt><dd>{{ c.edad }} años · {{ c.fecha_nacimiento|date:"d/m/Y" }}</dd></div>
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Nacionalidad / residencia</dt><dd>{{ c.nacionalidad|title }} · {% if c.es_residente %}Residente{% else %}No residente ({{ c.pais_residencia }}){% endif %}</dd></div>
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Estado civil</dt><dd>{{ c.get_estado_civil_display }}{% if c.conyuge_nombre %} · {{ c.conyuge_nombre }}{% endif %}</dd></div>
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Domicilio</dt><dd>{{ c.domicilio }}{% if c.distrito %}, {{ c.distrito }}{% endif %}</dd></div>
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Contacto</dt><dd>{{ c.telefono }}{% if c.correo %} · {{ c.correo }}{% endif %}</dd></div>
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Ocupación / ingreso</dt><dd>{{ c.ocupacion }}{% if c.rango_ingreso %} · {{ c.get_rango_ingreso_display }}{% endif %}</dd></div>
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Condición PEP</dt><dd>{{ c.get_condicion_pep_display }}{% if c.pep_cargo %} · {{ c.pep_cargo }}, {{ c.pep_institucion }} ({{ c.pep_periodo }}){% endif %}{% if c.pep_vinculado_nombre %} · {{ c.pep_parentesco }} de {{ c.pep_vinculado_nombre }}{% endif %}</dd></div>
+        {% if c.familiares_pep.all %}<div><dt class="text-xs uppercase tracking-wide text-slate-500">Vínculos PEP</dt><dd><ul class="list-disc pl-4">{% for f in c.familiares_pep.all %}<li>{{ f }}</li>{% endfor %}</ul></dd></div>{% endif %}
+        <div><dt class="text-xs uppercase tracking-wide text-slate-500">Datos personales</dt><dd>{% if c.autoriza_datos %}Autoriza tratamiento{% else %}<span class="text-rose-600">Sin autorización</span>{% endif %}</dd></div>
+      </dl>
+    </section>
+    {% if riesgo_form %}
+    <form method="post" action="{% url 'cliente_riesgo' c.pk %}" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      {% csrf_token %}<h2 class="font-semibold text-tinta-900">Factores de riesgo (OC)</h2>
+      {% for f in riesgo_form %}{% campo f %}{% endfor %}
+      <button class="w-full rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white">Actualizar</button>
+    </form>
+    {% endif %}
+    {% if alertas %}
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 class="mb-3 font-semibold text-tinta-900">Alertas</h2>
+      <ul class="space-y-2 text-sm">{% for a in alertas %}<li class="flex items-start gap-2">{% badge a.get_criticidad_display a.criticidad %}<span>{{ a.get_tipo_display }} <span class="text-xs text-slate-500">· {{ a.creada_en|date:"d/m" }}</span></span></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

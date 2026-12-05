@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Reportar operación inusual{% endblock %}
+{% block seccion %}Anexo VIII · Reservado · Comunicar al OC dentro de 2 horas (Art. 38.2){% endblock %}
+{% block encabezado %}Reporte interno de operación inusual{% endblock %}
+{% block content %}
+<div class="mb-6 rounded-xl border border-slate-300 bg-white px-5 py-4 text-sm text-slate-700">
+  Documente los hechos <b>sin alertar al cliente</b>. Este reporte solo lo ve el Oficial de Cumplimiento. Omitir la comunicación de una operación inusual es infracción del Código (Art. 38.2.3).
+</div>
+<form method="post" enctype="multipart/form-data" class="space-y-6">
+  {% csrf_token %}{{ form.cliente }}
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% campo form.fecha_hora_deteccion %}{% campo form.sala %}{% campo form.detectado_por %}{% campo form.cargo_detector %}
+      {% if form.initial.cliente %}<div class="lg:col-span-4 rounded-lg bg-slate-50 px-3 py-2 text-sm">Cliente vinculado a la operación seleccionada.</div>{% else %}{% campo form.cliente_no_identificado "lg:col-span-4" %}{% endif %}
+      {% campo form.tipo_operacion "lg:col-span-2" %}{% campo form.monto %}{% campo form.moneda %}
+      {% campo form.medio_pago %}{% campo form.forma_pago %}{% campo form.origen_fondos %}{% campo form.numero_comprobante %}
+      {% campo form.condicion_participante %}{% campo form.fuente_senal %}{% campo form.realizada "lg:col-span-2 self-end" %}
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <div class="grid gap-5 sm:grid-cols-2">
+      {% campo form.descripcion_hechos "sm:col-span-2" %}{% campo form.senales_alerta "sm:col-span-2" %}
+      {% campo form.evidencia_descripcion %}{% campo form.evidencia %}
+    </div>
+  </section>
+  <div class="flex justify-end"><button class="rounded-lg bg-rose-700 px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-rose-800">Enviar al Oficial de Cumplimiento</button></div>
+</form>
+{% endblock %}

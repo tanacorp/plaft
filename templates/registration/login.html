@@ -1,0 +1,255 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es" style="height:100%;margin:0;padding:0;">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingresar · TANACASH PLAFT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; min-height: 100vh; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+    .login-wrap {
+      display: grid;
+      grid-template-columns: 1fr;
+      min-height: 100vh;
+    }
+    @media (min-width: 1024px) {
+      .login-wrap { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ── Columna izquierda: fondo claro para que el logo se vea ── */
+    .brand-col {
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px 56px;
+      background: #f7f5f0;
+      position: relative;
+      overflow: hidden;
+    }
+    @media (min-width: 1024px) { .brand-col { display: flex; } }
+
+    /* Decoración geométrica sutil */
+    .brand-col::before {
+      content: '';
+      position: absolute;
+      bottom: -120px; right: -120px;
+      width: 480px; height: 480px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217,180,91,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .brand-col::after {
+      content: '';
+      position: absolute;
+      top: -60px; left: -60px;
+      width: 280px; height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(11,31,51,0.05) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ── Columna derecha: formulario en navy ── */
+    .form-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 32px;
+      background: linear-gradient(160deg, #0b1f33 0%, #0f2a44 100%);
+      min-height: 100vh;
+    }
+
+    /* Inputs */
+    .field-input {
+      display: block; width: 100%;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255,255,255,0.12);
+      padding: 0.65rem 0.75rem 0.65rem 2.4rem;
+      font-size: 0.875rem;
+      color: #f1f5f9;
+      background: rgba(255,255,255,0.06);
+      outline: none;
+      transition: border-color .15s, background .15s, box-shadow .15s;
+      font-family: inherit;
+    }
+    .field-input::placeholder { color: rgba(255,255,255,0.3); }
+    .field-input:focus {
+      border-color: #D9B45B;
+      background: rgba(255,255,255,0.09);
+      box-shadow: 0 0 0 3px rgba(217,180,91,0.18);
+    }
+
+    /* Botón */
+    .btn-ingresar {
+      width: 100%;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #D9B45B 0%, #C79A3A 100%);
+      padding: 0.72rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #0b1f33;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(217,180,91,0.35);
+      transition: transform .15s, box-shadow .15s;
+      font-family: inherit;
+      letter-spacing: 0.01em;
+    }
+    .btn-ingresar:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(217,180,91,0.45); }
+    .btn-ingresar:active { transform: translateY(0); }
+
+    /* Pills de features */
+    .feat-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(11,31,51,0.07);
+      border: 1px solid rgba(11,31,51,0.1);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 11px;
+      color: #334155;
+      font-weight: 500;
+    }
+    .feat-pill i { color: #C79A3A; font-size: 10px; }
+
+    /* Label inputs en formulario oscuro */
+    .field-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(255,255,255,0.5);
+    }
+  </style>
+</head>
+<body style="height:100%;min-height:100vh;margin:0;padding:0;">
+
+<div class="login-wrap">
+
+  <!-- ══ Columna izquierda: fondo claro, logo visible ══ -->
+  <div class="brand-col">
+    <div class="relative z-10 flex flex-col h-full justify-between" style="min-height:calc(100vh - 96px);">
+
+      <!-- Logo a tamaño natural, sin filtros -->
+      <div>
+        <img src="{% static 'img/tanacash.png' %}" alt="TANACASH"
+             style="height:44px; width:auto; display:block;">
+        <p style="margin-top:6px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.18em; color:#94a3b8;">
+          Sistema PLAFT · Prevención LA/FT/FP
+        </p>
+      </div>
+
+      <!-- Hero central -->
+      <div style="margin:auto 0; padding:48px 0;">
+        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(199,154,58,0.12);border:1px solid rgba(199,154,58,0.3);border-radius:999px;padding:5px 14px;font-size:11px;font-weight:700;color:#A67C28;margin-bottom:20px;">
+          <i class="fa-solid fa-scale-balanced" style="font-size:10px;"></i>&nbsp;Res. SBS N° 01015-2026
+        </span>
+        <h1 style="font-size:clamp(1.6rem,2.8vw,2.4rem);font-weight:800;line-height:1.2;color:#0b1f33;max-width:420px;margin:0 0 16px;">
+          Prevención y Cumplimiento<br>
+          <span style="color:#C79A3A;">Normativo PLAFT</span>
+        </h1>
+        <p style="font-size:0.875rem;color:#475569;line-height:1.65;max-width:400px;margin:0 0 28px;">
+          Plataforma integral de registro de operaciones, debida diligencia de clientes, listas internacionales y gestión de reportes inusuales.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <span class="feat-pill"><i class="fa-solid fa-check"></i> Registro de Operaciones</span>
+          <span class="feat-pill"><i class="fa-solid fa-check"></i> Listas OFAC / CSNU</span>
+          <span class="feat-pill"><i class="fa-solid fa-check"></i> SBS / UIF-Perú</span>
+          <span class="feat-pill"><i class="fa-solid fa-check"></i> Alertas automáticas</span>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div style="border-top:1px solid rgba(11,31,51,0.1);padding-top:16px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#94a3b8;">
+        <span>Suite TANACASH · v3.0</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span style="width:6px;height:6px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+          Auditoría activa
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Columna derecha: formulario sobre navy ══ -->
+  <div class="form-col">
+    <div style="width:100%;max-width:360px;">
+
+      <!-- Logo en móvil (fondo navy → logo blanco) -->
+      <div class="lg:hidden" style="margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.1);">
+        <img src="{% static 'img/tanacash.png' %}" alt="TANACASH"
+             style="height:32px;width:auto;filter:brightness(0) invert(1);opacity:0.9;">
+      </div>
+
+      <!-- Encabezado formulario -->
+      <div style="margin-bottom:28px;">
+        <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.2em;color:#D9B45B;margin-bottom:6px;">
+          Suite TANACASH
+        </p>
+        <h2 style="font-size:1.75rem;font-weight:800;color:#ffffff;margin:0 0 6px;">Iniciar Sesión</h2>
+        <p style="font-size:12px;color:rgba(255,255,255,0.45);margin:0;">
+          Ingresa con tus credenciales asignadas por el Oficial de Cumplimiento.
+        </p>
+      </div>
+
+      {% if form.errors %}
+      <div style="border-radius:10px;border:1px solid rgba(251,113,133,0.3);background:rgba(251,113,133,0.1);padding:12px 14px;font-size:12px;color:#fca5a5;display:flex;align-items:center;gap:8px;margin-bottom:20px;">
+        <i class="fa-solid fa-circle-exclamation" style="font-size:13px;color:#f87171;"></i>
+        <span>Usuario o contraseña incorrectos. Verifica tus credenciales.</span>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}" style="display:flex;flex-direction:column;gap:16px;">
+        {% csrf_token %}
+
+        <div>
+          <label class="field-label" for="id_username">Usuario</label>
+          <div style="position:relative;">
+            <span style="position:absolute;inset-y:0;left:0;display:flex;align-items:center;padding-left:12px;color:rgba(255,255,255,0.3);pointer-events:none;">
+              <i class="fa-regular fa-user" style="font-size:12px;"></i>
+            </span>
+            <input id="id_username" name="username" type="text" autofocus required
+              class="field-input" placeholder="Ej: cajero1 / oficial">
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="id_password">Contraseña</label>
+          <div style="position:relative;">
+            <span style="position:absolute;inset-y:0;left:0;display:flex;align-items:center;padding-left:12px;color:rgba(255,255,255,0.3);pointer-events:none;">
+              <i class="fa-regular fa-lock" style="font-size:12px;"></i>
+            </span>
+            <input id="id_password" name="password" type="password" required
+              class="field-input" placeholder="••••••••">
+          </div>
+        </div>
+
+        <input type="hidden" name="next" value="{{ next|default:'/' }}">
+
+        <button type="submit" class="btn-ingresar" style="margin-top:4px;">
+          <span>Ingresar a PLAFT</span>
+          <i class="fa-solid fa-arrow-right" style="font-size:11px;"></i>
+        </button>
+      </form>
+
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.08);text-align:center;">
+        <p style="font-size:11px;color:rgba(255,255,255,0.3);">
+          ¿Problemas de acceso? Contacta al Oficial de Cumplimiento o Gerencia.
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

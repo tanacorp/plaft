@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}{% if cliente %}Editar cliente{% else %}Nuevo cliente{% endif %}{% endblock %}
+{% block seccion %}Art. 18 · Información mínima del régimen general + Anexo III{% endblock %}
+{% block encabezado %}{% if cliente %}{{ cliente.nombre_completo }}{% else %}Nuevo cliente{% endif %}{% endblock %}
+{% block content %}
+<form method="post" action="" enctype="multipart/form-data" class="space-y-6">
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ e }}</p>{% endfor %}
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="mb-4 font-semibold text-tinta-900">A. Identificación y Verificación (KYC)</h2>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% campo form.tipo_documento %}{% campo form.numero_documento %}{% campo form.fecha_nacimiento %}{% campo form.nacionalidad %}
+      {% campo form.apellido_paterno %}{% campo form.apellido_materno %}{% campo form.nombres "lg:col-span-2" %}
+      {% campo form.estado_civil %}{% campo form.conyuge_nombre "lg:col-span-3" %}
+      {% campo form.es_residente "lg:col-span-2 self-end" %}{% campo form.pais_residencia "lg:col-span-2" %}
+      {% campo form.foto "lg:col-span-2" %}{% campo form.documento_identidad_adjunto "lg:col-span-2" %}
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="mb-4 font-semibold text-tinta-900">B. Domicilio y contacto</h2>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% campo form.domicilio "lg:col-span-4" %}{% campo form.distrito %}{% campo form.provincia %}{% campo form.departamento %}{% campo form.telefono %}{% campo form.correo "lg:col-span-2" %}
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="mb-4 font-semibold text-tinta-900">C. Perfil económico</h2>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% campo form.ocupacion %}{% campo form.actividad_economica %}{% campo form.empleador %}{% campo form.ruc_empleador %}
+      {% campo form.cargo %}{% campo form.antiguedad %}{% campo form.rango_ingreso %}{% campo form.proposito_relacion %}
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="font-semibold text-tinta-900">G. Condición PEP</h2>
+    <p class="mb-4 mt-1 text-sm text-slate-500">“¿Es usted, o ha sido en los últimos dos años, funcionario público destacado o de una organización internacional? ¿Es pariente, cónyuge o conviviente de alguien que lo sea?” (Art. 20.1)</p>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% campo form.condicion_pep "lg:col-span-4" %}
+      {% campo form.pep_cargo %}{% campo form.pep_institucion %}{% campo form.pep_periodo %}<div></div>
+      {% campo form.pep_vinculado_nombre "lg:col-span-2" %}{% campo form.pep_parentesco %}
+    </div>
+    <div class="mt-6">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Parientes hasta 2° grado, cónyuge y sociedades del PEP (Art. 19.2.a)</p>
+      {{ formset.management_form }}
+      <div class="space-y-3">
+        {% for f in formset %}
+        <div class="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-4">
+          {{ f.id }}{% campo f.nombre "sm:col-span-2" %}{% campo f.vinculo %}{% campo f.documento %}
+          {% if f.instance.pk %}{% campo f.DELETE %}{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="mb-4 font-semibold text-tinta-900">H. Datos personales</h2>
+    {% campo form.autoriza_datos %}
+  </section>
+  <div class="flex justify-end gap-3">
+    <a href="{% if cliente %}{% url 'cliente_detalle' cliente.pk %}{% else %}{% url 'clientes' %}{% endif %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200">Cancelar</a>
+    <button class="rounded-lg bg-tinta-900 px-6 py-2 text-sm font-semibold text-white shadow hover:bg-tinta-700">Guardar cliente</button>
+  </div>
+</form>
+{% endblock %}

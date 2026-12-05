@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Operaciones inusuales{% endblock %}
+{% block seccion %}Art. 39 · Registro de operaciones inusuales · Reservado{% endblock %}
+{% block encabezado %}Operaciones inusuales y ROS{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap gap-2">
+    <a href="?" class="rounded-full px-4 py-1.5 text-sm font-medium {% if not conclusion %}bg-tinta-900 text-white{% else %}bg-white text-slate-600 ring-1 ring-slate-300{% endif %}">Todas</a>
+    {% for v, n in conclusiones %}<a href="?conclusion={{ v }}" class="rounded-full px-4 py-1.5 text-sm font-medium {% if conclusion == v %}bg-tinta-900 text-white{% else %}bg-white text-slate-600 ring-1 ring-slate-300{% endif %}">{{ n }}</a>{% endfor %}
+  </div>
+  <div class="text-xs text-slate-500">
+    <span class="inline-block h-2 w-2 rounded-full bg-emerald-500 mr-1"></span>En plazo (&gt;6 d.h.)
+    <span class="inline-block h-2 w-2 rounded-full bg-amber-500 mr-1 ml-2"></span>Por vencer (&le;6 d.h.)
+    <span class="inline-block h-2 w-2 rounded-full bg-rose-500 mr-1 ml-2"></span>Urgente / Vencido (Art. 40.2)
+  </div>
+</div>
+<section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <tr>
+        <th class="px-5 py-3">Código</th>
+        <th class="px-5 py-3">Detección y Sala</th>
+        <th class="px-5 py-3">Cliente</th>
+        <th class="px-5 py-3">Operación</th>
+        <th class="px-5 py-3">Plazo Legal (15 d.h.)</th>
+        <th class="px-5 py-3">Calificación / ROS</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for o in inusuales %}
+      <tr class="cursor-pointer hover:bg-slate-50" onclick="location.href='{% url 'inusual_detalle' o.pk %}'">
+        <td class="px-5 py-3 font-mono text-xs font-bold text-slate-900">{{ o.codigo }}</td>
+        <td class="px-5 py-3 tabular text-slate-700">
+          {{ o.fecha_hora_deteccion|date:"d/m/Y H:i" }}
+          <p class="text-xs text-slate-500">{{ o.sala }}</p>
+        </td>
+        <td class="px-5 py-3 font-medium text-slate-800">
+          {% if o.cliente %}{{ o.cliente.nombre_completo }}{% else %}{{ o.cliente_no_identificado }}{% endif %}
+        </td>
+        <td class="px-5 py-3 text-slate-700">
+          {{ o.tipo_operacion }}{% if o.monto %} · {{ o.monto|dinero:o.moneda }}{% endif %}
+          {% if not o.realizada %} <span class="text-xs text-slate-500">(intentada)</span>{% endif %}
+        </td>
+        <td class="px-5 py-3">
+          <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs {{ o.semaforo_plazo.badge_class }}">
+            {{ o.semaforo_plazo.texto }}
+          </span>
+          {% if o.conclusion == "EN_ANALISIS" %}
+            <span class="block text-[11px] text-slate-400 mt-0.5 font-mono">Límite: {{ o.fecha_limite_calificacion|date:"d/m/Y" }}</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3">
+          {% badge o.get_conclusion_display o.conclusion %}
+          {% if o.ros_pendiente %}
+            <span class="ml-1 inline-flex rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white animate-pulse">ROS 24h</span>
+          {% elif o.conclusion == "SOSPECHOSA" and o.numero_ros %}
+            <span class="ml-1 text-xs font-mono text-slate-500">ROS: {{ o.numero_ros }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-5 py-10 text-center text-slate-500">Sin registros de operaciones inusuales.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

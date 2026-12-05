@@ -1,0 +1,125 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Configuración del Sistema{% endblock %}
+{% block seccion %}Administración · Parámetros y Alertas{% endblock %}
+{% block encabezado %}Configuración del Sistema{% endblock %}
+
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-3">
+  <!-- Formulario de Configuración Principal -->
+  <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
+    <h3 class="text-base font-semibold text-slate-900 border-b border-slate-100 pb-3">Servidor de Correo (SMTP) y Notificaciones</h3>
+    <p class="mt-1 text-xs text-slate-500">Configure las credenciales para que el sistema envíe notificaciones inmediatas por correo ante operaciones inusuales o alertas críticas.</p>
+
+    <form method="post" class="mt-5 space-y-5">{% csrf_token %}
+      <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <label class="text-sm font-semibold text-slate-800">Habilitar Notificaciones por Correo</label>
+            <p class="text-xs text-slate-500">Si está desactivado, el sistema solo registrará las alertas internamente sin emitir emails.</p>
+          </div>
+          {{ form.smtp_activo }}
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3 pt-2">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Servidor SMTP (Host)</label>
+            {{ form.smtp_host }}
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Puerto</label>
+            {{ form.smtp_port }}
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Usuario / Remitente</label>
+            {{ form.smtp_usuario }}
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Contraseña / App Password</label>
+            {{ form.smtp_password }}
+          </div>
+        </div>
+
+        <div class="flex gap-6 pt-1">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+            {{ form.smtp_use_tls }} Usar TLS (Recomendado puerto 587)
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+            {{ form.smtp_use_ssl }} Usar SSL (Puerto 465)
+          </label>
+        </div>
+      </div>
+
+      <!-- Destinatarios y Eventos -->
+      <div class="space-y-4 pt-2">
+        <h4 class="text-sm font-semibold text-slate-800 border-b border-slate-100 pb-2">Destinatarios y Alertas PLAFT</h4>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Correos del Oficial de Cumplimiento / Destinatarios</label>
+          {{ form.correo_oficial }}
+          <p class="mt-1 text-xs text-slate-400">Puede ingresar varios correos separados por coma (ej: oficial@empresa.com, asistente@empresa.com).</p>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <label class="flex items-center gap-2 text-sm text-slate-700">
+            {{ form.notificar_coincidencia_listas }}
+            <span>Notificar coincidencias con listas vinculantes (CSNU / Terrorismo)</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-slate-700">
+            {{ form.notificar_operacion_retenida }}
+            <span>Notificar operaciones retenidas que superen umbrales de supervisor</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-slate-700">
+            {{ form.notificar_inusuales }}
+            <span>Notificar cuando un cajero o supervisor reporte una operación inusual</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 flex justify-end">
+        <button type="submit" class="rounded-lg bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800">
+          Guardar Configuración
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Panel de Prueba de Conexión SMTP y Respaldo -->
+  <div class="space-y-6">
+    <!-- Custodia y Respaldo Legal Art. 35.1 -->
+    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h3 class="text-base font-semibold text-slate-900 border-b border-slate-100 pb-3">Custodia y Respaldo (Art. 35.1)</h3>
+      <p class="mt-1 text-xs text-slate-500">La norma SBS exige conservar el Registro de Operaciones y los expedientes de debida diligencia por un plazo mínimo de <b>5 años</b>.</p>
+      <div class="mt-4">
+        <a href="{% url 'descargar_respaldo' %}" class="inline-flex items-center justify-center gap-2 w-full rounded-lg bg-tinta-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+          {% include "partials/icono.html" with n="descarga" c="h-4 w-4 text-oro-400" %} Descargar Respaldo (.zip)
+        </a>
+        <p class="mt-2 text-[11px] text-slate-400 text-center">Incluye base de datos, evidencias, actas, constancias y manifiesto.</p>
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h3 class="text-base font-semibold text-slate-900 border-b border-slate-100 pb-3">Probar Envío de Correo</h3>
+      <p class="mt-1 text-xs text-slate-500">Compruebe si las credenciales y el puerto configurados logran conectar con su servidor SMTP.</p>
+
+      <form method="post" class="mt-4 space-y-3">{% csrf_token %}
+        <input type="hidden" name="accion" value="probar_email">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Correo de destino para la prueba</label>
+          <input type="email" name="correo_prueba" value="{{ user.email }}" required placeholder="su-correo@empresa.com" class="w-full rounded-lg border-slate-300 text-sm">
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-slate-700">
+          Enviar Correo de Prueba
+        </button>
+      </form>
+    </div>
+
+    <div class="rounded-2xl bg-amber-50/60 border border-amber-200 p-5 text-xs text-amber-900">
+      <h4 class="font-bold mb-1">Nota para Gmail / Outlook corporativo:</h4>
+      <p>Si utiliza Gmail o Google Workspace, debe generar una <strong>Contraseña de Aplicación (App Password)</strong> desde la seguridad de su cuenta de Google, en vez de su contraseña habitual.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

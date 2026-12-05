@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terminal de Contingencia PLAFT (Caja y Sorteos)</title>
+  <style>
+    :root {
+      --primary: #0f172a;
+      --primary-accent: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding: 20px; font-size: 14px; }
+    .container { max-width: 1240px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: #0f2a44; color: #fff; padding: 16px 24px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+    .header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .header p { font-size: 12px; color: #94a3b8; }
+    .badge-status { padding: 6px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 6px; }
+    .badge-offline { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .badge-online { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    
+    .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 960px) { .grid { grid-template-columns: 1.1fr 1fr; } }
+    
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card-title { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 8px 12px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; background: #fff; color: #0f172a; }
+    input:focus, select:focus, textarea:focus { border-color: #d97706; ring: 2px solid rgba(217, 119, 6, 0.2); }
+    
+    .section-premio { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; margin: 12px 0; }
+    .section-premio-title { font-size: 11px; font-weight: 700; color: #92400e; text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; font-size: 13px; font-weight: 600; border-radius: 6px; border: none; cursor: pointer; transition: 0.15s; gap: 6px; }
+    .btn-primary { background: #0f2a44; color: #fff; }
+    .btn-primary:hover { background: #1e3a5f; }
+    .btn-accent { background: #d97706; color: #fff; }
+    .btn-accent:hover { background: #b45309; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-success:hover { background: #166534; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 4px; }
+    .btn-danger-sm { background: #fee2e2; color: #991b1b; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px solid #fecaca; cursor: pointer; }
+    .btn-danger-sm:hover { background: #fca5a5; }
+    .btn-print-sm { background: #e0f2fe; color: #0369a1; padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px solid #bae6fd; cursor: pointer; font-weight: 600; }
+    .btn-print-sm:hover { background: #bae6fd; }
+
+    .table-container { overflow-x: auto; max-height: 480px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th { background: #f1f5f9; padding: 10px; font-weight: 600; color: #475569; position: sticky; top: 0; border-bottom: 1px solid var(--border); }
+    td { padding: 10px; border-bottom: 1px solid #f1f5f9; }
+    tr:hover { background: #f8fafc; }
+    
+    .alert-box { padding: 12px 16px; border-radius: 8px; font-size: 12px; margin-bottom: 16px; }
+    .alert-warning { background: #fffbeb; border: 1px solid #fef3c7; color: #92400e; }
+    .alert-info { background: #eff6ff; border: 1px solid #dbeafe; color: #1e40af; }
+    
+    .sync-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; align-items: center; justify-content: center; }
+    .modal { background: #fff; border-radius: 12px; max-width: 480px; width: 90%; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
+
+    /* ESTILOS DE IMPRESIÓN OFICIAL SBS (A4) */
+    @media screen {
+      #seccionImpresionActa { display: none; }
+    }
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; padding: 0 !important; margin: 0 !important; font-size: 11pt !important; }
+      .container, .modal-backdrop, header, .header, .alert-box { display: none !important; }
+      #seccionImpresionActa { display: block !important; width: 100% !important; margin: 0 !important; padding: 10mm 15mm !important; }
+      @page { size: A4 portrait; margin: 8mm 10mm; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Encabezado -->
+  <header class="header">
+    <div>
+      <h1>SISTEMA PLAFT · TERMINAL DE CONTINGENCIA DE CAJA Y SORTEOS</h1>
+      <p>Resolución SBS N° 01015-2026 · Formato de Contingencia Anexo VII (Art. 32.5) y Actas de Premios (Art. 33.2)</p>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button id="btnPlantillaBlanco" class="btn btn-outline" style="font-size: 12px; background: #fff; color: #0f2a44;">
+        📄 Imprimir Plantilla en Blanco
+      </button>
+      <span id="netStatus" class="badge-status badge-offline">
+        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#d97706;"></span>
+        Modo Offline (Sin Conexión)
+      </span>
+    </div>
+  </header>
+
+  <div class="alert-box alert-warning">
+    <strong>Aviso Normativo Art. 32.5 y Art. 33.2:</strong> Registre aquí las operaciones y sorteos durante caídas de enlace o eventos masivos. Para sorteos/premios, genere el <strong>Acta de Entrega</strong> para que el cliente firme en el acto. Al restablecerse el sistema, sincronice el lote con el servidor central.
+  </div>
+
+  <div class="grid">
+    <!-- Formulario de Registro -->
+    <div class="card">
+      <div class="card-title">
+        <span>Nueva Operación en Contingencia</span>
+        <span style="font-size: 11px; font-weight: normal; color: var(--text-muted);">Caja / Sorteo</span>
+      </div>
+
+      <form id="formOperacion">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Sala de Juego</label>
+            <input type="text" id="sala" placeholder="Ej. Sala Miraflores" required value="{{ cajero.sala.nombre|default:'' }}">
+          </div>
+          <div class="form-group">
+            <label>Caja / Ubicación</label>
+            <input type="text" id="lugar" placeholder="Ej. Caja 1 / Ánfora Principal" value="Caja Principal" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Fecha y Hora</label>
+            <input type="datetime-local" id="fecha_hora" required>
+          </div>
+          <div class="form-group">
+            <label>Cajero / Responsable</label>
+            <input type="text" id="cajero" placeholder="Nombre o código" value="{{ cajero.get_full_name|default:cajero.username }}" required>
+          </div>
+        </div>
+
+        <p style="font-size: 11px; font-weight: bold; color: #475569; text-transform: uppercase; margin: 12px 0 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 4px;">Datos del Cliente / Ganador</p>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tipo Documento</label>
+            <select id="doc_tipo">
+              <option value="DNI">DNI (Perú)</option>
+              <option value="CE">Carné Extranjería</option>
+              <option value="PAS">Pasaporte</option>
+              <option value="PTP">PTP / CPP</option>
+              <option value="OTRO">Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>N° de Documento</label>
+            <input type="text" id="doc_num" placeholder="Documento de identidad" required autocomplete="off">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombres</label>
+            <input type="text" id="nombres" placeholder="Nombres del cliente" required>
+          </div>
+          <div class="form-group">
+            <label>Apellidos</label>
+            <input type="text" id="apellidos" placeholder="Paterno y Materno" required>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Nacionalidad</label>
+            <input type="text" id="nacionalidad" value="PERUANA" required>
+          </div>
+          <div class="form-group">
+            <label>Teléfono</label>
+            <input type="text" id="telefono" placeholder="Celular" value="999999999">
+          </div>
+          <div class="form-group">
+            <label>Domicilio</label>
+            <input type="text" id="domicilio" placeholder="Dirección declarada" value="Declarado en sala">
+          </div>
+        </div>
+
+        <p style="font-size: 11px; font-weight: bold; color: #475569; text-transform: uppercase; margin: 12px 0 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 4px;">Detalle de la Operación</p>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Tipo de Operación</label>
+            <select id="tipo" onchange="toggleCamposPremio()">
+              <option value="CANJE">Canje de fichas / créditos</option>
+              <option value="PREMIO" selected>Pago de Premio (Sorteo / Promoción)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Moneda</label>
+            <select id="moneda">
+              <option value="PEN">Soles (S/)</option>
+              <option value="USD">Dólares (US$)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Monto / Valor</label>
+            <input type="number" id="monto" step="0.01" min="0.01" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <!-- Sección de Sorteo / Promoción Comercial -->
+        <div id="sectionPremio" class="section-premio">
+          <div class="section-premio-title">
+            <span>🎁 Datos de la Promoción Comercial / Sorteo (Art. 32.4 y 33.2)</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tipo de Promoción</label>
+              <select id="tipo_promocion">
+                <option value="SORTEO" selected>Sorteo</option>
+                <option value="RIFA">Rifa</option>
+                <option value="CONCURSO">Concurso</option>
+                <option value="VENTA_CANJE">Venta-canje</option>
+                <option value="CANJE_GRATUITO">Canje gratuito</option>
+                <option value="OTRO">Otra modalidad</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Nombre del Sorteo / Evento</label>
+              <input type="text" id="nombre_promocion" placeholder="Ej. Gran Sorteo Fin de Mes" value="Sorteo de Sala">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Descripción del Premio Entregado</label>
+              <input type="text" id="descripcion_premio" placeholder="Ej. S/ 5,000 en efectivo / TV 65 pulg." value="Premio en efectivo">
+            </div>
+            <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-top: 18px;">
+              <input type="checkbox" id="premio_en_especie" style="width: auto;">
+              <label for="premio_en_especie" style="margin-bottom: 0; text-transform: none; font-size: 12px; cursor: pointer;">
+                ¿Premio en especie / bien material?
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Modalidad de Juego</label>
+            <select id="modalidad">
+              <option value="PREMIO">Pago de premio</option>
+              <option value="TICKET_DINERO">Ticket por dinero (Tragamonedas / TITO)</option>
+              <option value="DINERO_FICHAS">Dinero por fichas (Mesas / Casino)</option>
+              <option value="FICHAS_DINERO">Fichas por dinero (Mesas / Casino)</option>
+              <option value="OTRO">Otro medio de juego</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Medio de Pago</label>
+            <select id="medio_pago">
+              <option value="EFECTIVO" selected>Efectivo</option>
+              <option value="TRANSFERENCIA">Transferencia bancaria</option>
+              <option value="CHEQUE">Cheque</option>
+              <option value="ESPECIE">En especie (bien)</option>
+              <option value="TARJETA_DEBITO">Tarjeta Débito</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Observaciones / Detalle en Contingencia</label>
+          <input type="text" id="observacion" placeholder="Detalle adicional...">
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 14px;">
+          <button type="submit" id="btnGuardar" class="btn btn-accent" style="flex: 1;">
+            💾 Guardar Operación
+          </button>
+          <button type="button" id="btnGuardarEImprimir" class="btn btn-success" style="flex: 1.2;">
+            🖨️ Guardar e Imprimir Acta
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Lista de Operaciones Pendientes -->
+    <div class="card" style="display: flex; flex-direction: column;">
+      <div class="card-title">
+        <span>Operaciones en Espera de Envío (<span id="contador">0</span>)</span>
+        <button id="btnLimpiar" class="btn btn-outline" style="font-size: 11px; padding: 4px 8px;">Limpiar lista</button>
+      </div>
+
+      <div class="table-container" style="flex: 1;">
+        <table id="tablaOperaciones">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Documento</th>
+              <th>Cliente / Sorteo</th>
+              <th style="text-align: right;">Monto</th>
+              <th style="text-align: center;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyOperaciones">
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px;">No hay operaciones guardadas en contingencia.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Acciones de Sincronización -->
+      <div class="sync-actions">
+        <button id="btnSincronizar" class="btn btn-success" style="flex: 1;">
+          🟢 Sincronizar con Servidor Central
+        </button>
+        <button id="btnExportarJSON" class="btn btn-outline" title="Descargar paquete de datos">
+          📥 Exportar JSON
+        </button>
+        <button id="btnExportarCSV" class="btn btn-outline" title="Descargar archivo CSV">
+          📊 Exportar CSV
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para credenciales si el navegador abre offline sin sesión -->
+<div id="modalAuth" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px; color: #0f2a44;">Autenticación con el Servidor</h3>
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">Ingrese sus credenciales autorizadas de caja o supervisor para remitir el lote al servidor central.</p>
+    
+    <div class="form-group">
+      <label>URL del Servidor Central</label>
+      <input type="text" id="syncServerUrl" value="http://localhost:8081">
+    </div>
+    <div class="form-group">
+      <label>Usuario</label>
+      <input type="text" id="syncUser" placeholder="Usuario de caja o supervisor">
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" id="syncPassword" placeholder="Contraseña">
+    </div>
+
+    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+      <button id="btnCancelarAuth" class="btn btn-outline">Cancelar</button>
+      <button id="btnConfirmarAuth" class="btn btn-success">Comenzar Sincronización</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTENEDOR DE IMPRESIÓN OFICIAL SBS (Art. 32.4 y 33.2) -->
+<div id="seccionImpresionActa">
+  <!-- El contenido se inyecta dinámicamente antes de imprimir -->
+</div>
+
+<script>
+  const STORAGE_KEY = "PLAFT_CONTINGENCIA_OPERACIONES";
+  let operaciones = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+  function toggleCamposPremio() {
+    const tipo = document.getElementById("tipo").value;
+    const sec = document.getElementById("sectionPremio");
+    const mod = document.getElementById("modalidad");
+    if (tipo === "PREMIO") {
+      sec.style.display = "block";
+      mod.value = "PREMIO";
+    } else {
+      sec.style.display = "none";
+      if (mod.value === "PREMIO") mod.value = "DINERO_FICHAS";
+    }
+  }
+
+  function actualizarFechaHora() {
+    const ahora = new Date();
+    ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
+    document.getElementById("fecha_hora").value = ahora.toISOString().slice(0, 16);
+  }
+  actualizarFechaHora();
+  toggleCamposPremio();
+
+  function updateNetworkStatus() {
+    const status = document.getElementById("netStatus");
+    if (navigator.onLine) {
+      status.className = "badge-status badge-online";
+      status.innerHTML = '<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#16a34a;"></span> Conexión Detectada (Listo para enviar)';
+    } else {
+      status.className = "badge-status badge-offline";
+      status.innerHTML = '<span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#d97706;"></span> Modo Offline (Sin Conexión)';
+    }
+  }
+  window.addEventListener("online", updateNetworkStatus);
+  window.addEventListener("offline", updateNetworkStatus);
+  updateNetworkStatus();
+
+  function renderTabla() {
+    const tbody = document.getElementById("tbodyOperaciones");
+    const contador = document.getElementById("contador");
+    contador.textContent = operaciones.length;
+
+    if (operaciones.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px;">No hay operaciones guardadas en contingencia.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = operaciones.map((op, idx) => {
+      const esPremio = op.tipo === "PREMIO";
+      return `
+        <tr>
+          <td>${op.fecha_hora.replace("T", " ")}</td>
+          <td><strong>${op.cliente_tipo_documento}</strong> ${op.cliente_numero_documento}</td>
+          <td>
+            <div style="font-weight: 600; color: #0f172a;">${op.cliente_nombres} ${op.cliente_apellido_paterno}</div>
+            ${esPremio ? `<div style="font-size: 11px; color: #b45309; font-weight: 600;">🎁 ${op.nombre_promocion || 'Sorteo'}: ${op.descripcion_premio || 'Premio'}</div>` : `<div style="font-size: 11px; color: #64748b;">${op.tipo} · ${op.modalidad}</div>`}
+          </td>
+          <td style="text-align: right; font-family: monospace; font-weight: 600; font-size: 13px;">
+            ${op.moneda} ${parseFloat(op.monto).toFixed(2)}
+          </td>
+          <td style="text-align: center; white-space: nowrap;">
+            ${esPremio ? `<button type="button" class="btn-print-sm" onclick="imprimirActaOperacion(${idx})" title="Imprimir Acta oficial firmable">🖨️ Acta</button> ` : ''}
+            <button type="button" class="btn-danger-sm" onclick="eliminarOperacion(${idx})">Eliminar</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function capturarDatosFormulario() {
+    const docNum = document.getElementById("doc_num").value.trim().toUpperCase();
+    const nombres = document.getElementById("nombres").value.trim().toUpperCase();
+    const apellidos = document.getElementById("apellidos").value.trim().toUpperCase();
+    const monto = document.getElementById("monto").value;
+    if (!docNum || !nombres || !apellidos || !monto) {
+      alert("Por favor complete los campos obligatorios del cliente y monto.");
+      return null;
+    }
+
+    return {
+      id: Date.now(),
+      sala: document.getElementById("sala").value.trim() || "Sala Principal",
+      lugar: document.getElementById("lugar").value.trim() || "Caja Contingencia",
+      fecha_hora: document.getElementById("fecha_hora").value,
+      cajero: document.getElementById("cajero").value.trim() || "Cajero",
+      cliente_tipo_documento: document.getElementById("doc_tipo").value,
+      cliente_numero_documento: docNum,
+      cliente_nombres: nombres,
+      cliente_apellido_paterno: apellidos,
+      cliente_apellido_materno: "",
+      cliente_nacionalidad: document.getElementById("nacionalidad").value.trim().toUpperCase() || "PERUANA",
+      cliente_telefono: document.getElementById("telefono").value.trim() || "999999999",
+      cliente_domicilio: document.getElementById("domicilio").value.trim() || "Declarado en sala",
+      tipo: document.getElementById("tipo").value,
+      tipo_promocion: document.getElementById("tipo_promocion").value,
+      nombre_promocion: document.getElementById("nombre_promocion").value.trim() || "Sorteo de Sala",
+      descripcion_premio: document.getElementById("descripcion_premio").value.trim() || "Premio en efectivo",
+      premio_en_especie: document.getElementById("premio_en_especie").checked,
+      moneda: document.getElementById("moneda").value,
+      monto: monto,
+      modalidad: document.getElementById("modalidad").value,
+      medio_pago: document.getElementById("medio_pago").value,
+      observacion: document.getElementById("observacion").value.trim()
+    };
+  }
+
+  function guardarOperacionEnStorage(nuevaOp) {
+    operaciones.push(nuevaOp);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(operaciones));
+    renderTabla();
+
+    // Resetear formulario
+    document.getElementById("doc_num").value = "";
+    document.getElementById("nombres").value = "";
+    document.getElementById("apellidos").value = "";
+    document.getElementById("monto").value = "";
+    document.getElementById("observacion").value = "";
+    actualizarFechaHora();
+    document.getElementById("doc_num").focus();
+  }
+
+  // Guardar normal
+  document.getElementById("formOperacion").addEventListener("submit", function(e) {
+    e.preventDefault();
+    const op = capturarDatosFormulario();
+    if (op) {
+      guardarOperacionEnStorage(op);
+      alert("Operación guardada en la memoria local de contingencia.");
+    }
+  });
+
+  // Guardar e Imprimir Acta en 1 Clic
+  document.getElementById("btnGuardarEImprimir").addEventListener("click", function() {
+    const op = capturarDatosFormulario();
+    if (op) {
+      guardarOperacionEnStorage(op);
+      generarEImprimirActa(op);
+    }
+  });
+
+  window.eliminarOperacion = function(idx) {
+    if (confirm("¿Desea descartar esta operación del lote?")) {
+      operaciones.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(operaciones));
+      renderTabla();
+    }
+  };
+
+  window.imprimirActaOperacion = function(idx) {
+    const op = operaciones[idx];
+    if (op) generarEImprimirActa(op);
+  };
+
+  // Generador de Acta oficial SBS para impresión
+  function generarEImprimirActa(op, esEnBlanco = false) {
+    const contenedor = document.getElementById("seccionImpresionActa");
+    const correlativo = esEnBlanco ? "CONT-2026-_________" : `CONT-${op.id.toString().slice(-6)}`;
+    const fechaHora = esEnBlanco ? "_____ / _____ / 2026   ____:____" : op.fecha_hora.replace("T", " ");
+    const nombres = esEnBlanco ? "________________________________________________" : `${op.cliente_nombres} ${op.cliente_apellido_paterno}`;
+    const doc = esEnBlanco ? "DNI / CE: ______________________" : `${op.cliente_tipo_documento} N° ${op.cliente_numero_documento}`;
+    const dom = esEnBlanco ? "________________________________________________" : (op.cliente_domicilio || "Declarado en sala");
+    const tel = esEnBlanco ? "___________________" : (op.cliente_telefono || "999999999");
+    const nac = esEnBlanco ? "PERUANA / OTRA: _________" : (op.cliente_nacionalidad || "PERUANA");
+    const sorteo = esEnBlanco ? "________________________________________________" : (op.nombre_promocion || "Sorteo de Sala");
+    const premio = esEnBlanco ? "________________________________________________" : (op.descripcion_premio || "Premio en efectivo");
+    const tipoProm = esEnBlanco ? "Sorteo / Rifa / Concurso" : (op.tipo_promocion || "SORTEO");
+    const monto = esEnBlanco ? "S/ / US$ ____________________" : `${op.moneda} ${parseFloat(op.monto).toFixed(2)}`;
+    const medioPago = esEnBlanco ? "Efectivo / Cheque / Especie" : (op.medio_pago || "Efectivo");
+    const sala = esEnBlanco ? (document.getElementById("sala").value || "Sala de Juego") : op.sala;
+    const lugar = esEnBlanco ? "Caja Principal / Ánfora" : op.lugar;
+    const cajero = esEnBlanco ? (document.getElementById("cajero").value || "Cajero Responsable") : op.cajero;
+
+    contenedor.innerHTML = `
+      <div style="border: 2px solid #0f2a44; padding: 16px; border-radius: 8px;">
+        <div style="text-align: center; border-bottom: 2px solid #0f2a44; padding-bottom: 8px; margin-bottom: 12px;">
+          <h2 style="font-size: 15px; font-weight: 800; margin: 0; color: #0f2a44; text-transform: uppercase;">CORPORACIÓN GAMING S.A.C.</h2>
+          <p style="font-size: 10px; margin: 2px 0; color: #475569;">RUC: 20601234567 · SUJETO OBLIGADO UIF-PERÚ · SISTEMA PLAFT</p>
+          <div style="font-size: 13px; font-weight: 800; margin-top: 6px; text-transform: uppercase; background: #f1f5f9; padding: 4px; border: 1px solid #cbd5e1;">
+            ACTA DE ENTREGA Y RECEPCIÓN DE PREMIO (SORTEO / PROMOCIÓN COMERCIAL)
+          </div>
+          <p style="font-size: 9px; margin: 3px 0 0; font-style: italic; color: #64748b;">
+            Sustento del Registro de Operaciones (RO) · Art. 32.4 y Art. 33.2 Res. SBS N° 01015-2026 · Formato de Contingencia (Anexo VII)
+          </p>
+        </div>
+
+        <!-- 1. DATOS DE LA SALA -->
+        <div style="margin-bottom: 10px;">
+          <div style="font-weight: 700; background: #e2e8f0; padding: 3px 6px; font-size: 10.5px; text-transform: uppercase; border-left: 4px solid #0f2a44;">
+            1. Datos de la Sala y Registro de Operación
+          </div>
+          <table style="width: 100%; margin-top: 4px; font-size: 10px; border-collapse: collapse;">
+            <tr>
+              <td style="width: 22%; font-weight: bold; padding: 2px;">Sala de Juego:</td>
+              <td style="width: 43%; padding: 2px;">${sala}</td>
+              <td style="width: 17%; font-weight: bold; padding: 2px;">N° Contingencia:</td>
+              <td style="width: 18%; font-family: monospace; font-weight: bold; padding: 2px;">${correlativo}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Lugar / Caja:</td>
+              <td style="padding: 2px;">${lugar}</td>
+              <td style="font-weight: bold; padding: 2px;">Fecha y Hora:</td>
+              <td style="padding: 2px;">${fechaHora}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Responsable de Entrega:</td>
+              <td colspan="3" style="padding: 2px;">${cajero}</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- 2. DATOS DEL GANADOR -->
+        <div style="margin-bottom: 10px;">
+          <div style="font-weight: 700; background: #e2e8f0; padding: 3px 6px; font-size: 10.5px; text-transform: uppercase; border-left: 4px solid #0f2a44;">
+            2. Datos del Beneficiario / Ganador (Cliente)
+          </div>
+          <table style="width: 100%; margin-top: 4px; font-size: 10px; border-collapse: collapse;">
+            <tr>
+              <td style="width: 22%; font-weight: bold; padding: 2px;">Nombres y Apellidos:</td>
+              <td style="width: 43%; font-weight: bold; padding: 2px;">${nombres}</td>
+              <td style="width: 17%; font-weight: bold; padding: 2px;">Documento:</td>
+              <td style="width: 18%; font-weight: bold; padding: 2px;">${doc}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Nacionalidad:</td>
+              <td style="padding: 2px;">${nac}</td>
+              <td style="font-weight: bold; padding: 2px;">Teléfono:</td>
+              <td style="padding: 2px;">${tel}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Domicilio Declarado:</td>
+              <td colspan="3" style="padding: 2px;">${dom}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Condición PEP:</td>
+              <td colspan="3" style="padding: 2px;">Declara bajo juramento NO ser Persona Expuesta Políticamente ni vinculado.</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- 3. DETALLE DEL PREMIO -->
+        <div style="margin-bottom: 10px;">
+          <div style="font-weight: 700; background: #e2e8f0; padding: 3px 6px; font-size: 10.5px; text-transform: uppercase; border-left: 4px solid #0f2a44;">
+            3. Detalle de la Promoción Comercial y del Premio Entregado
+          </div>
+          <table style="width: 100%; margin-top: 4px; font-size: 10px; border-collapse: collapse;">
+            <tr>
+              <td style="width: 22%; font-weight: bold; padding: 2px;">Tipo de Promoción:</td>
+              <td style="width: 43%; padding: 2px;">${tipoProm}</td>
+              <td style="width: 17%; font-weight: bold; padding: 2px;">Modalidad:</td>
+              <td style="width: 18%; padding: 2px;">${(op && op.premio_en_especie) ? 'En Especie' : 'Efectivo / Dinero'}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Nombre del Sorteo:</td>
+              <td colspan="3" style="font-weight: bold; color: #0f2a44; padding: 2px;">${sorteo}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Premio Entregado:</td>
+              <td colspan="3" style="padding: 2px;">${premio}</td>
+            </tr>
+            <tr>
+              <td style="font-weight: bold; padding: 2px;">Monto / Valor Comercial:</td>
+              <td style="font-weight: bold; font-size: 11px; padding: 2px;">${monto}</td>
+              <td style="font-weight: bold; padding: 2px;">Medio de Pago:</td>
+              <td style="padding: 2px;">${medioPago}</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- 4. DECLARACIÓN JURADA -->
+        <div style="margin-bottom: 12px; font-size: 9px; line-height: 1.4; text-align: justify; border: 1px solid #cbd5e1; padding: 6px; border-radius: 4px; background: #f8fafc;">
+          <strong>DECLARACIÓN JURADA DE RECEPCIÓN Y LICITUD DE FONDOS:</strong><br>
+          Por medio de la presente, el/la BENEFICIARIO(A) declara bajo juramento haber recibido a su entera y completa satisfacción de parte de la EMPRESA el premio antes detallado, el cual fue obtenido de manera legítima en el sorteo o promoción comercial referida. Asimismo, en estricto cumplimiento de la Ley N° 27693 y la Resolución SBS N° 01015-2026, declara bajo juramento que los fondos y apuestas jugadas provienen de actividades lícitas y que todos los datos personales consignados en este documento corresponden estrictamente a la verdad.
+        </div>
+
+        <!-- 5. FIRMAS Y HUELLA -->
+        <div style="margin-top: 28px; display: grid; grid-template-columns: 2.2fr 1fr 2.2fr; gap: 16px; text-align: center;">
+          <div style="border-top: 1px solid #000; padding-top: 6px; font-size: 9px;">
+            <div style="height: 48px;"></div>
+            <strong>FIRMA DEL GANADOR / CLIENTE</strong><br>
+            ${nombres}<br>
+            ${doc}
+          </div>
+          <div style="border: 1px solid #64748b; border-radius: 4px; height: 85px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; font-size: 8px; color: #475569;">
+            HUELLA DIGITAL<br>(Índice Derecho)
+          </div>
+          <div style="border-top: 1px solid #000; padding-top: 6px; font-size: 9px;">
+            <div style="height: 48px;"></div>
+            <strong>CAJERO / SUPERVISOR DE SALA</strong><br>
+            Entrega y Validación Conforme<br>
+            Firma y Sello Oficial
+          </div>
+        </div>
+      </div>
+    `;
+
+    setTimeout(() => {
+      window.print();
+    }, 150);
+  }
+
+  // Botón para imprimir plantilla en blanco
+  document.getElementById("btnPlantillaBlanco").addEventListener("click", function() {
+    generarEImprimirActa(null, true);
+  });
+
+  // Limpiar lote
+  document.getElementById("btnLimpiar").addEventListener("click", function() {
+    if (operaciones.length === 0) return;
+    if (confirm("¿Está seguro de limpiar todas las operaciones de contingencia de este equipo?")) {
+      operaciones = [];
+      localStorage.removeItem(STORAGE_KEY);
+      renderTabla();
+    }
+  });
+
+  // Exportar a JSON
+  document.getElementById("btnExportarJSON").addEventListener("click", function() {
+    if (operaciones.length === 0) return alert("No hay operaciones para exportar.");
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ operaciones }, null, 2));
+    const a = document.createElement("a");
+    a.href = dataStr;
+    a.download = `Contingencia_RO_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  });
+
+  // Exportar a CSV
+  document.getElementById("btnExportarCSV").addEventListener("click", function() {
+    if (operaciones.length === 0) return alert("No hay operaciones para exportar.");
+    const encabezados = [
+      "fecha_hora", "sala", "lugar", "cliente_tipo_documento", "cliente_numero_documento",
+      "cliente_nombres", "cliente_apellido_paterno", "cliente_domicilio", "cliente_nacionalidad", "cliente_telefono",
+      "tipo", "tipo_promocion", "nombre_promocion", "descripcion_premio", "premio_en_especie",
+      "moneda", "monto", "modalidad", "medio_pago", "observacion"
+    ];
+    let csv = encabezados.join(",") + "\n";
+    operaciones.forEach(o => {
+      const fila = encabezados.map(h => `"${(o[h] !== undefined ? o[h] : "").toString().replace(/"/g, '""')}"`);
+      csv += fila.join(",") + "\n";
+    });
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Contingencia_RO_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  });
+
+  // Sincronización con el servidor
+  document.getElementById("btnSincronizar").addEventListener("click", function() {
+    if (operaciones.length === 0) return alert("No hay operaciones pendientes de sincronizar.");
+    if (window.location.protocol.startsWith("http")) {
+      enviarLoteAlServidor("", "", "");
+    } else {
+      document.getElementById("modalAuth").style.display = "flex";
+    }
+  });
+
+  document.getElementById("btnCancelarAuth").addEventListener("click", function() {
+    document.getElementById("modalAuth").style.display = "none";
+  });
+
+  document.getElementById("btnConfirmarAuth").addEventListener("click", function() {
+    const url = document.getElementById("syncServerUrl").value.trim().replace(/\/$/, "");
+    const user = document.getElementById("syncUser").value.trim();
+    const pass = document.getElementById("syncPassword").value;
+    if (!user || !pass) return alert("Ingrese usuario y contraseña.");
+    document.getElementById("modalAuth").style.display = "none";
+    enviarLoteAlServidor(url, user, pass);
+  });
+
+  async function enviarLoteAlServidor(serverBase, username, password) {
+    const targetUrl = (serverBase || "") + "/operaciones/api/sincronizar-contingencia/";
+    const payload = { operaciones };
+    if (username && password) {
+      payload.usuario = username;
+      payload.password = password;
+    }
+
+    try {
+      const res = await fetch(targetUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.status === "ok") {
+        let msg = `¡Sincronización Exitosa!\n\nOperaciones creadas: ${data.total_creadas}\n`;
+        if (data.total_errores > 0) {
+          msg += `Observaciones (${data.total_errores}):\n- ` + data.errores.join("\n- ");
+        }
+        alert(msg);
+        operaciones = [];
+        localStorage.removeItem(STORAGE_KEY);
+        renderTabla();
+        if (window.location.protocol.startsWith("http")) {
+          window.location.href = "/operaciones/contingencia/importar/";
+        }
+      } else {
+        alert("Error de sincronización: " + (data.message || "No se pudo procesar"));
+      }
+    } catch (err) {
+      alert("No se pudo conectar al servidor: " + err.message + "\nVerifique que el servidor esté activo.");
+    }
+  }
+
+  // Carga inicial
+  renderTabla();
+</script>
+</body>
+</html>

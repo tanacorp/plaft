@@ -1,0 +1,100 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Registrar operación{% endblock %}
+{% block seccion %}Paso 2 de 2 · Datos de la operación (Art. 32.4){% endblock %}
+{% block encabezado %}Registrar operación{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <form method="post" enctype="multipart/form-data" class="space-y-6 xl:col-span-2" id="form-op">
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ e }}</p>{% endfor %}
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 class="mb-4 font-semibold text-tinta-900">Operación</h2>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {% campo form.tipo "lg:col-span-2" %}{% campo form.modalidad "lg:col-span-2 bloque-canje" %}
+        {% campo form.fecha_hora "lg:col-span-2" %}{% campo form.sala "lg:col-span-2" %}{% campo form.lugar "lg:col-span-2" %}
+        {% campo form.monto %}{% campo form.moneda %}{% campo form.medio_pago "lg:col-span-2" %}
+        {% campo form.entidad_financiera "lg:col-span-2 bloque-cuenta" %}{% campo form.numero_cuenta "lg:col-span-2 bloque-cuenta" %}
+        {% campo form.origen_fondos "lg:col-span-2 bloque-canje" %}{% campo form.origen_fondos_detalle "lg:col-span-2 bloque-canje" %}
+      </div>
+    </section>
+    <section class="hidden rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200" id="bloque-premio">
+      <h2 class="mb-1 font-semibold text-tinta-900">Premio de promoción comercial</h2>
+      <p class="mb-4 text-sm text-slate-500">Todos los premios se registran, sin importar el monto (Art. 32.3). Premios en especie o mayores a S/ 3,000 requieren acta de entrega firmada (Art. 33.2).</p>
+      <div class="grid gap-5 sm:grid-cols-2">
+        {% campo form.tipo_promocion %}{% campo form.nombre_promocion %}{% campo form.descripcion_premio %}{% campo form.premio_en_especie "self-end" %}
+        {% campo form.acta_entrega "sm:col-span-2" %}
+      </div>
+    </section>
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 class="mb-4 font-semibold text-tinta-900">Beneficiario (Art. 21)</h2>
+      {% campo form.a_favor_propio %}
+      <div class="mt-4 hidden grid-cols-1 gap-5 sm:grid-cols-2" id="bloque-tercero">
+        <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 sm:col-span-2">Política: la Empresa no paga premios ni ganancias a terceros. Toda excepción requiere poder notarial, régimen reforzado y aprobación de Gerencia General (Art. 21.3).</p>
+        {% campo form.beneficiario_tipo %}{% campo form.beneficiario_documento %}{% campo form.beneficiario_nombre "sm:col-span-2" %}
+        {% campo form.beneficiario_final "sm:col-span-2" %}{% campo form.beneficiario_es_pep %}{% campo form.autorizacion_tercero %}
+      </div>
+    </section>
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <div class="grid gap-5 sm:grid-cols-2">{% campo form.contingencia "sm:col-span-2" %}{% campo form.observacion "sm:col-span-2" %}</div>
+    </section>
+    <div class="flex justify-end gap-3">
+      <a href="{% url 'operacion_nueva' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200">Cambiar cliente</a>
+      <button class="rounded-lg bg-tinta-900 px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-tinta-700">Registrar en el RO</button>
+    </div>
+  </form>
+
+  <aside class="space-y-4">
+    <section class="rounded-2xl bg-tinta-900 p-6 text-slate-300 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wider text-oro-400">Cliente</p>
+      <p class="mt-2 font-display text-xl text-white">{{ cliente.nombre_completo }}</p>
+      <p class="text-sm">{{ cliente.get_tipo_documento_display }} {{ cliente.numero_documento }} · {{ cliente.edad }} años</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {% badge cliente.get_regimen_display cliente.regimen %}
+        {% if cliente.es_pep_o_vinculado %}{% badge "PEP" tono="violeta" %}{% endif %}
+        {% if not cliente.es_residente %}{% badge "No residente" tono="violeta" %}{% endif %}
+        {% semaforo cliente.dj_vigente "DJ vigente" "DJ no vigente" %}
+      </div>
+      <a href="{% url 'cliente_detalle' cliente.pk %}" class="mt-4 inline-block text-sm font-medium text-oro-400 hover:underline">Ver ficha</a>
+    </section>
+    {% if not cliente.dj_vigente %}
+    <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+      <p class="font-semibold">Declaración jurada pendiente</p>
+      <p class="mt-1">Haga llenar y firmar el formato SBS y el Anexo III antes de entregar (Art. 22.5).</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <a href="{% url 'cliente_anexo_iii' cliente.pk %}" class="rounded-lg bg-white px-3 py-1.5 font-medium ring-1 ring-amber-300">Anexo III prellenado</a>
+        <a href="{% url 'formatos' %}" class="rounded-lg bg-white px-3 py-1.5 font-medium ring-1 ring-amber-300">Formato SBS</a>
+      </div>
+    </section>
+    {% endif %}
+    <section class="rounded-2xl bg-white p-5 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
+      <p class="font-semibold text-tinta-900">El sistema verificará automáticamente</p>
+      <ul class="mt-2 space-y-1">
+        <li>• Acumulado del día y umbrales (S/ 3,000 interno; US$ 2,500 normativo)</li>
+        <li>• Listas CSNU, OFAC, UE y GAFI</li>
+        <li>• PEP, no residentes y régimen reforzado</li>
+        <li>• Montos ≥ S/ 15,000 → aprobación del supervisor</li>
+        <li>• Señales de alerta del Anexo VI</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const tipo = $('id_tipo'), medio = $('id_medio_pago'), propio = $('id_a_favor_propio');
+  const CON_CUENTA = ['TARJETA', 'TRANSFERENCIA', 'CHEQUE', 'PASARELA'];
+  function actualizar() {
+    const premio = tipo.value === 'PREMIO';
+    $('bloque-premio').classList.toggle('hidden', !premio);
+    document.querySelectorAll('.bloque-canje').forEach(e => e.classList.toggle('hidden', premio));
+    document.querySelectorAll('.bloque-cuenta').forEach(e => e.classList.toggle('hidden', !CON_CUENTA.includes(medio.value)));
+    const t = $('bloque-tercero');
+    t.classList.toggle('hidden', propio.checked); t.classList.toggle('grid', !propio.checked);
+  }
+  [tipo, medio, propio].forEach(e => e.addEventListener('change', actualizar));
+  actualizar();
+})();
+</script>
+{% endblock %}

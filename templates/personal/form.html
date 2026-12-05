@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Colaborador{% endblock %}
+{% block seccion %}Contenido mínimo del Anexo IV (Art. 25.2){% endblock %}
+{% block encabezado %}{% if colaborador %}{{ colaborador }}{% else %}Nuevo director o trabajador{% endif %}{% endblock %}
+{% block content %}
+<form method="post" class="space-y-6">
+  {% csrf_token %}
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="mb-4 font-semibold text-tinta-900">Identificación y puesto</h2>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {% campo form.tipo %}{% campo form.tipo_documento %}{% campo form.numero_documento %}{% campo form.nacionalidad %}
+      {% campo form.apellidos "lg:col-span-2" %}{% campo form.nombres "lg:col-span-2" %}
+      {% campo form.estado_civil %}{% campo form.conyuge_nombre "lg:col-span-3" %}
+      {% campo form.profesion %}{% campo form.cargo %}{% campo form.area %}{% campo form.sala %}
+      {% campo form.domicilio "lg:col-span-2" %}{% campo form.telefono %}{% campo form.correo %}
+      {% campo form.fecha_ingreso %}{% campo form.fecha_cese %}{% campo form.usuario "lg:col-span-2" %}
+      {% campo form.comprendido "lg:col-span-2" %}{% campo form.puesto_sensible "lg:col-span-2" %}
+    </div>
+  </section>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="mb-4 font-semibold text-tinta-900">Estudios y experiencia de los últimos 2 años</h2>
+    {{ estudios.management_form }}{{ experiencias.management_form }}
+    <div class="space-y-3">{% for f in estudios %}<div class="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-4">{{ f.id }}{% campo f.descripcion "sm:col-span-2" %}{% campo f.institucion %}{% campo f.anio %}{% if f.instance.pk %}{% campo f.DELETE %}{% endif %}</div>{% endfor %}</div>
+    <div class="mt-5 space-y-3">{% for f in experiencias %}<div class="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-4">{{ f.id }}{% campo f.empleador %}{% campo f.cargo %}{% campo f.inicio %}{% campo f.fin %}{% if f.instance.pk %}{% campo f.DELETE %}{% endif %}</div>{% endfor %}</div>
+  </section>
+  <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="mb-4 font-semibold text-tinta-900">Antecedentes, patrimonio, PEP y conflictos de interés</h2>
+    <div class="grid gap-5 sm:grid-cols-2">
+      {% campo form.antecedentes %}{% campo form.patrimonio_bienes %}{% campo form.patrimonio_deudas %}{% campo form.ingresos_externos %}
+      {% campo form.es_pep_o_familiar "sm:col-span-2" %}{% campo form.detalle_pep %}{% campo form.conflictos_interes %}
+    </div>
+  </section>
+  <div class="flex justify-end gap-3">
+    <a href="{% if colaborador %}{% url 'colaborador_detalle' colaborador.pk %}{% else %}{% url 'personal' %}{% endif %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200">Cancelar</a>
+    <button class="rounded-lg bg-tinta-900 px-6 py-2 text-sm font-semibold text-white shadow hover:bg-tinta-700">Guardar</button>
+  </div>
+</form>
+{% endblock %}

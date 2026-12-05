@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Registrar operación{% endblock %}
+{% block seccion %}Paso 1 de 2 · Identificación del cliente (Art. 22.3){% endblock %}
+{% block encabezado %}Registrar operación{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  <form class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
+    <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500" for="doc">N° de documento de identidad</label>
+    <div class="flex gap-3">
+      <input id="doc" name="doc" value="{{ doc }}" autofocus required autocomplete="off" placeholder="DNI, CE o pasaporte" class="flex-1 rounded-lg border-slate-300 px-4 py-3 text-lg tracking-wider focus:border-amber-500 focus:ring-amber-500">
+      <button class="rounded-lg bg-tinta-900 px-6 text-sm font-semibold text-white hover:bg-tinta-700">Buscar</button>
+    </div>
+    <ul class="mt-6 space-y-1.5 text-sm text-slate-600">
+      <li>• Verifique el documento físico: foto, vigencia y signos de alteración.</li>
+      <li>• Confirme que el cliente es mayor de edad.</li>
+      <li>• Si el cliente no está registrado, se abrirá su ficha de conocimiento.</li>
+    </ul>
+  </form>
+  {% if encontrados %}
+  <div class="mt-6 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <p class="border-b border-slate-100 px-6 py-3 text-sm font-semibold">Varios clientes con ese número</p>
+    <ul class="divide-y divide-slate-100">{% for c in encontrados %}<li><a class="block px-6 py-3 text-sm hover:bg-slate-50" href="?cliente={{ c.pk }}">{{ c }}</a></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

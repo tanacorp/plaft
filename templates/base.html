@@ -1,0 +1,353 @@
+{% load static plaft %}<!DOCTYPE html>
+<html lang="es" class="h-full" style="background:#f0f4f8;">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ APP_NAME }}{% endblock %} · {{ EMPRESA_NOMBRE }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <style>
+    :root {
+      --primary: #0b1f33; --primary-hover: #17395a; --accent: #d9b45b; --gold: #d9b45b;
+      --bg: #f1f5f9; --surface: #ffffff; --line: #e2e8f0; --text: #0f172a;
+      --text-soft: #334155; --text-muted: #64748b;
+      --radius: 12px; --radius-sm: 8px; --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.05);
+      --shadow: 0 1px 3px rgba(0,0,0,.08);
+      --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+      --shadow-lg: 0 12px 32px rgba(0,0,0,.12);
+    }
+    #sidebar { background: linear-gradient(180deg, #071524 0%, #0b1f33 40%, #0d2340 100%) !important; }
+    .card-hover { transition: box-shadow .2s, transform .2s; }
+    .card-hover:hover { box-shadow: 0 8px 24px rgba(11,31,51,0.12); transform: translateY(-1px); }
+    #sidebar nav::-webkit-scrollbar { width: 4px; }
+    #sidebar nav::-webkit-scrollbar-track { background: transparent; }
+    #sidebar nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+    #sidebar nav::-webkit-scrollbar-thumb:hover { background: rgba(217,180,91,0.4); }
+    @keyframes ping { 75%,100%{transform:scale(2);opacity:0} }
+    .animate-ping { animation: ping 1.5s cubic-bezier(0,0,.2,1) infinite; }
+
+    /* Acordeón sidebar */
+    .acc-body { overflow: hidden; transition: max-height 0.25s ease, opacity 0.2s ease; max-height: 0; opacity: 0; }
+    .acc-body.open { max-height: 600px; opacity: 1; }
+    .acc-chevron { transition: transform 0.22s ease; }
+    .acc-chevron.open { transform: rotate(180deg); }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 10px; border-radius: 10px; font-size: 13px;
+      transition: background .15s, color .15s, transform .15s;
+      color: rgba(203,213,225,0.85); text-decoration: none; cursor: pointer;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; transform: translateX(2px); }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(217,180,91,0.18) 0%, rgba(255,255,255,0.05) 100%);
+      color: #fff; font-weight: 600;
+      border-left: 2px solid #d9b45b; padding-left: 8px;
+    }
+    .nav-icon {
+      display: grid; place-items: center;
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      background: rgba(255,255,255,0.05); color: #94a3b8;
+      transition: background .15s, color .15s;
+    }
+    .nav-item:hover .nav-icon { background: rgba(255,255,255,0.1); color: #d9b45b; }
+    .nav-item.active .nav-icon { background: #d9b45b; color: #0b1f33; }
+    .acc-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 10px; border-radius: 10px; cursor: pointer;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.12em; color: rgba(148,163,184,0.8);
+      transition: background .15s, color .15s;
+      user-select: none;
+    }
+    .acc-header:hover { background: rgba(255,255,255,0.04); color: #d9b45b; }
+    .acc-header.open { color: #d9b45b; }
+    .acc-header-left { display: flex; align-items: center; gap: 7px; }
+    .badge-num {
+      margin-left: auto; border-radius: 9999px;
+      padding: 1px 7px; font-size: 10px; font-weight: 700;
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="h-full font-sans text-slate-800 antialiased">
+{% if user.is_authenticated %}
+<div class="min-h-full lg:flex">
+
+  <!-- Barra lateral -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col bg-tinta-900 text-slate-300 lg:flex">
+
+    <!-- Logo -->
+    <div class="flex h-16 items-center justify-between border-b border-white/10 px-4 bg-black/10">
+      <div class="flex items-center rounded-lg bg-white/95 px-2.5 py-1.5 shadow-sm" style="max-width:175px;">
+        <img src="{% static 'img/tanacash.png' %}" alt="TANACASH" style="height:22px;width:auto;display:block;max-width:160px;object-fit:contain;">
+      </div>
+      <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-oro-400">v{{ MANUAL_VERSION }}</span>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      {% with r=request.resolver_match.url_name %}
+
+      <!-- Panel de control (siempre visible, sin acordeón) -->
+      <a href="{% url 'dashboard' %}" class="nav-item {% if r == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">{% include "partials/icono.html" with n="panel" %}</span>
+        <span>Panel de control</span>
+      </a>
+
+      <!-- ── CAJA Y SALA ── -->
+      {% if user.is_superuser or user.rol in "CAJERO,SUPERVISOR,ADMINISTRADOR,OFICIAL,GERENCIA,AUDITOR" %}
+      {% with sec_caja=r|in_list:"operacion_nueva,operaciones,operacion_detalle,clientes,cliente_detalle,cliente_nuevo,operaciones_contingencia,operaciones_importar_contingencia,inusual_nueva" %}
+      <div class="acc-group">
+        <div class="acc-header {% if sec_caja %}open{% endif %}" onclick="toggleAcc(this)">
+          <span class="acc-header-left">
+            <i class="fa-solid fa-cash-register text-[11px]"></i>
+            Caja y Sala
+          </span>
+          <span class="flex items-center gap-1.5">
+            {% if badge_pendientes %}<span class="badge-num bg-amber-500 text-tinta-900">{{ badge_pendientes }}</span>{% endif %}
+            <i class="fa-solid fa-chevron-down acc-chevron text-[9px] {% if sec_caja %}open{% endif %}"></i>
+          </span>
+        </div>
+        <div class="acc-body {% if sec_caja %}open{% endif %} pl-1 space-y-0.5 pt-0.5">
+          {% if user.rol != "AUDITOR" %}
+          <a href="{% url 'operacion_nueva' %}" class="nav-item {% if r == 'operacion_nueva' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-plus text-xs"></i></span>
+            <span>Registrar operación</span>
+          </a>
+          {% endif %}
+          <a href="{% url 'operaciones' %}" class="nav-item {% if r == 'operaciones' or r == 'operacion_detalle' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-table-list text-xs"></i></span>
+            <span class="flex-1">Registro de operaciones</span>
+            {% if badge_pendientes %}<span class="badge-num bg-amber-500/20 border border-amber-500/30 text-amber-300">{{ badge_pendientes }}</span>{% endif %}
+          </a>
+          {% if user.is_superuser or user.rol in "SUPERVISOR,ADMINISTRADOR,OFICIAL" %}
+          <a href="{% url 'operaciones' %}?estado=PENDIENTE" class="nav-item">
+            <span class="nav-icon" style="color:#f59e0b;background:rgba(245,158,11,0.1);"><i class="fa-solid fa-clock text-xs"></i></span>
+            <span class="flex-1">Por autorizar</span>
+            {% if badge_pendientes %}<span class="badge-num bg-amber-500 text-tinta-900">{{ badge_pendientes }}</span>{% endif %}
+          </a>
+          {% endif %}
+          <a href="{% url 'clientes' %}" class="nav-item {% if 'cliente' in r %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-users text-xs"></i></span>
+            <span>Clientes</span>
+          </a>
+          <a href="{% url 'operaciones_contingencia' %}" class="nav-item {% if r == 'operaciones_contingencia' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-wifi text-xs" style="text-decoration:line-through;"></i></span>
+            <span>Terminal contingencia</span>
+          </a>
+          <a href="{% url 'operaciones_importar_contingencia' %}" class="nav-item {% if r == 'operaciones_importar_contingencia' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-file-import text-xs"></i></span>
+            <span>Cargar contingencia</span>
+          </a>
+          {% if user.rol != "AUDITOR" %}
+          <a href="{% url 'inusual_nueva' %}" class="nav-item {% if r == 'inusual_nueva' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-triangle-exclamation text-xs"></i></span>
+            <span>Reportar op. inusual</span>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endwith %}
+      {% endif %}
+
+      <!-- ── CUMPLIMIENTO ── -->
+      {% if user.is_superuser or user.rol in "ADMINISTRADOR,OFICIAL,AUDITOR,GERENCIA" %}
+      {% with sec_cum=r|in_list:"alertas,inusuales,inusual_detalle,envios,listas,parametros" %}
+      <div class="acc-group">
+        <div class="acc-header {% if sec_cum %}open{% endif %}" onclick="toggleAcc(this)">
+          <span class="acc-header-left">
+            <i class="fa-solid fa-shield-halved text-[11px]"></i>
+            Cumplimiento
+          </span>
+          <span class="flex items-center gap-1.5">
+            {% if badge_alertas %}<span class="badge-num bg-rose-500 text-white">{{ badge_alertas }}</span>{% endif %}
+            <i class="fa-solid fa-chevron-down acc-chevron text-[9px] {% if sec_cum %}open{% endif %}"></i>
+          </span>
+        </div>
+        <div class="acc-body {% if sec_cum %}open{% endif %} pl-1 space-y-0.5 pt-0.5">
+          {% if user.rol != "GERENCIA" or user.is_superuser %}
+          <a href="{% url 'alertas' %}" class="nav-item {% if r == 'alertas' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-bell text-xs"></i></span>
+            <span class="flex-1">Alertas</span>
+            {% if badge_alertas %}<span class="badge-num bg-rose-500 text-white">{{ badge_alertas }}</span>{% endif %}
+          </a>
+          <a href="{% url 'inusuales' %}" class="nav-item {% if 'inusual' in r and r != 'inusual_nueva' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
+            <span>Operaciones inusuales</span>
+          </a>
+          <a href="{% url 'envios' %}" class="nav-item {% if r == 'envios' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-paper-plane text-xs"></i></span>
+            <span>Remisión del RO</span>
+          </a>
+          {% endif %}
+          {% if user.rol in "ADMINISTRADOR,OFICIAL" or user.is_superuser %}
+          <a href="{% url 'listas' %}" class="nav-item {% if r == 'listas' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-list-check text-xs"></i></span>
+            <span>Listas de vigilancia</span>
+          </a>
+          {% endif %}
+          <a href="{% url 'parametros' %}" class="nav-item {% if r == 'parametros' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-coins text-xs"></i></span>
+            <span>Tipo de cambio</span>
+          </a>
+        </div>
+      </div>
+      {% endwith %}
+      {% endif %}
+
+      <!-- ── DOCUMENTOS ── -->
+      {% with sec_doc=r|in_list:"personal,colaborador_detalle,colaborador_nuevo,capacitaciones,capacitacion_detalle,formatos" %}
+      <div class="acc-group">
+        <div class="acc-header {% if sec_doc %}open{% endif %}" onclick="toggleAcc(this)">
+          <span class="acc-header-left">
+            <i class="fa-solid fa-folder-open text-[11px]"></i>
+            Documentos
+          </span>
+          <i class="fa-solid fa-chevron-down acc-chevron text-[9px] {% if sec_doc %}open{% endif %}"></i>
+        </div>
+        <div class="acc-body {% if sec_doc %}open{% endif %} pl-1 space-y-0.5 pt-0.5">
+          {% if user.is_superuser or user.rol in "RRHH,ADMINISTRADOR,OFICIAL,AUDITOR" %}
+          <a href="{% url 'personal' %}" class="nav-item {% if 'colaborador' in r or r == 'personal' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-id-card text-xs"></i></span>
+            <span>Directores y trabajadores</span>
+          </a>
+          <a href="{% url 'capacitaciones' %}" class="nav-item {% if 'capacitacion' in r %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-chalkboard-user text-xs"></i></span>
+            <span>Capacitaciones PLAFT</span>
+          </a>
+          {% endif %}
+          <a href="{% url 'formatos' %}" class="nav-item {% if r == 'formatos' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-file-lines text-xs"></i></span>
+            <span>Formatos y declaraciones</span>
+          </a>
+        </div>
+      </div>
+      {% endwith %}
+
+      <!-- ── ADMINISTRACIÓN ── -->
+      {% if user.is_superuser or user.rol in "ADMINISTRADOR,OFICIAL" %}
+      {% with sec_adm=r|in_list:"usuarios,usuario_crear,usuario_editar,configuracion,salas,sala_editar,empresa_editar" %}
+      <div class="acc-group">
+        <div class="acc-header {% if sec_adm %}open{% endif %}" onclick="toggleAcc(this)">
+          <span class="acc-header-left">
+            <i class="fa-solid fa-gear text-[11px]"></i>
+            Administración
+          </span>
+          <i class="fa-solid fa-chevron-down acc-chevron text-[9px] {% if sec_adm %}open{% endif %}"></i>
+        </div>
+        <div class="acc-body {% if sec_adm %}open{% endif %} pl-1 space-y-0.5 pt-0.5">
+          <a href="{% url 'salas' %}" class="nav-item {% if r == 'salas' or r == 'sala_editar' or r == 'empresa_editar' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-building text-xs"></i></span>
+            <span>Empresas y Salas</span>
+          </a>
+          <a href="{% url 'usuarios' %}" class="nav-item {% if 'usuario' in r %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-user-gear text-xs"></i></span>
+            <span>Usuarios y accesos</span>
+          </a>
+          <a href="{% url 'configuracion' %}" class="nav-item {% if r == 'configuracion' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-sliders text-xs"></i></span>
+            <span>Servidor y alertas email</span>
+          </a>
+          <a href="{% url 'bitacora' %}" class="nav-item {% if r == 'bitacora' %}active{% endif %}">
+            <span class="nav-icon"><i class="fa-solid fa-scroll text-xs"></i></span>
+            <span>Bitácora de accesos</span>
+          </a>
+        </div>
+      </div>
+      {% endwith %}
+      {% endif %}
+
+      {% endwith %}
+    </nav>
+
+    <!-- Footer usuario -->
+    <div class="p-3 border-t border-white/10 bg-black/20">
+      <div class="flex items-center gap-3 p-2 rounded-xl bg-white/[0.04] border border-white/10">
+        <div class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-oro-400 to-oro-500 text-tinta-900 font-bold text-sm shadow-sm">
+          {{ user.first_name|first|default:user.username|first|upper }}
+        </div>
+        <div class="min-w-0 flex-1 leading-tight">
+          <p class="truncate text-xs font-semibold text-white">{{ user.get_full_name|default:user.username }}</p>
+          <span class="inline-block mt-0.5 px-1.5 rounded bg-white/10 text-[9px] uppercase tracking-wider text-oro-300 font-medium truncate max-w-full">
+            {{ user.rol_display|truncatechars:18 }}{% if user.sala %} · {{ user.sala }}{% endif %}
+          </span>
+        </div>
+        <form method="post" action="{% url 'logout' %}" class="inline m-0 p-0">{% csrf_token %}
+          <button type="submit" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors" title="Salir">
+            {% include "partials/icono.html" with n="salir" %}
+          </button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex min-h-full flex-1 flex-col lg:pl-64">
+    <header class="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-sm shadow-sm sm:px-8">
+      <button type="button" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-tinta-900 transition-colors lg:hidden" onclick="document.getElementById('sidebar').classList.toggle('hidden');document.getElementById('sidebar').classList.toggle('flex')" aria-label="Menú">
+        {% include "partials/icono.html" with n="lista" %}
+      </button>
+      <div class="items-center shrink-0 lg:hidden flex">
+        <img src="{% static 'img/tanacash.png' %}" alt="TANACASH" style="height:24px;width:auto;max-height:24px;display:block;object-fit:contain;">
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-oro-500">{% block seccion %}{{ EMPRESA_NOMBRE }}{% endblock %}</p>
+        <h1 class="truncate font-display text-lg leading-tight text-tinta-900">{% block encabezado %}{% endblock %}</h1>
+      </div>
+      <div class="flex items-center gap-2">{% block acciones %}{% endblock %}</div>
+    </header>
+
+    <main class="flex-1 px-4 py-6 sm:px-8">
+      {% if messages %}
+      <div class="mb-6 space-y-2">
+        {% for m in messages %}
+        <div class="flex items-start gap-3 rounded-xl border px-4 py-3 text-sm
+          {% if m.tags == 'error' %}border-rose-200 bg-rose-50 text-rose-800{% elif m.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-900{% elif m.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-800{% else %}border-sky-200 bg-sky-50 text-sky-800{% endif %}">
+          <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full {% if m.tags == 'error' %}bg-rose-500{% elif m.tags == 'warning' %}bg-amber-500{% elif m.tags == 'success' %}bg-emerald-500{% else %}bg-sky-500{% endif %}"></span>
+          <span>{{ m }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-slate-200 px-8 py-3 flex items-center justify-between text-[11px] text-slate-400">
+      <span>Información reservada · Deber de reserva (Art. 42)</span>
+      <span class="flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block"></span>Registro de accesos activo (Art. 35.4)</span>
+    </footer>
+  </div>
+</div>
+{% else %}
+  {% block publico %}{% endblock %}
+{% endif %}
+
+<script>
+function toggleAcc(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.acc-chevron');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+  header.classList.toggle('open', !isOpen);
+}
+// Persistir estado del acordeón en sessionStorage
+document.querySelectorAll('.acc-header').forEach((header, i) => {
+  const key = 'acc_' + i;
+  const saved = sessionStorage.getItem(key);
+  // Si la sección tiene un item activo, ya está abierta por el template; no sobreescribir
+  if (saved === 'closed' && !header.classList.contains('open')) {
+    // ya cerrado por defecto
+  }
+  header.addEventListener('click', () => {
+    const isOpen = header.nextElementSibling.classList.contains('open');
+    sessionStorage.setItem(key, isOpen ? 'closed' : 'open');
+  });
+});
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

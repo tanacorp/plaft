@@ -1,0 +1,150 @@
+{% extends "base.html" %}{% load plaft humanize %}
+{% block title %}Panel{% endblock %}
+{% block seccion %}Panel de control · {{ hoy|date:"l d \d\e F \d\e Y" }}{% endblock %}
+{% block encabezado %}Resumen de cumplimiento{% endblock %}
+{% block acciones %}
+  {% if user.rol != "AUDITOR" and user.rol != "RRHH" %}
+  <a href="{% url 'operacion_nueva' %}" class="inline-flex items-center gap-2 rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+    {% include "partials/icono.html" with n="mas" c="h-4 w-4 text-oro-400" %} Registrar operación</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if not parametro_mes %}
+<div class="mb-6 flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-5 py-4">
+  <div>
+    <p class="font-semibold text-rose-800">Falta el tipo de cambio promedio SBS del mes</p>
+    <p class="text-sm text-rose-700">Sin este dato no se pueden registrar operaciones (Art. 32.3). Lo registra el Oficial de Cumplimiento el primer día hábil.</p>
+  </div>
+  {% if user.es_oficial %}<a href="{% url 'parametros' %}" class="shrink-0 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Registrar</a>{% endif %}
+</div>
+{% endif %}
+
+{% if empresas.count > 1 and not user.sala %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
+  <div class="flex items-center gap-2">
+    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Empresa:</span>
+    <div class="flex flex-wrap gap-1.5">
+      <a href="{% url 'dashboard' %}" class="rounded-lg px-3 py-1 text-xs font-semibold {% if not empresa_actual %}bg-tinta-900 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">Todas las empresas</a>
+      {% for emp in empresas %}
+      <a href="{% url 'dashboard' %}?empresa={{ emp.pk }}" class="rounded-lg px-3 py-1 text-xs font-semibold {% if empresa_actual.pk == emp.pk %}bg-tinta-900 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">{{ emp.razon_social }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% if empresa_actual %}
+  <span class="text-xs text-slate-500 font-mono">RUC {{ empresa_actual.ruc }} · {{ empresa_actual.salas.count }} salas</span>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="card-hover rounded-2xl p-5 text-white shadow-md" style="background:linear-gradient(135deg,#0b1f33 0%,#17395a 100%);">
+    <p class="text-xs font-bold uppercase tracking-wider text-oro-400">Operaciones de hoy</p>
+    <p class="mt-3 font-display text-4xl tabular">{{ resumen_hoy.n|default:0 }}</p>
+    <p class="mt-1 text-sm text-slate-300 tabular">{{ resumen_hoy.total|soles }}</p>
+    <p class="mt-3 text-xs text-slate-400">{{ resumen_hoy.normativas|default:0 }} superan el umbral normativo</p>
+  </div>
+  <div class="card-hover rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Umbral del mes</p>
+    {% if parametro_mes %}
+    <p class="mt-3 font-display text-3xl text-tinta-900 tabular">{{ parametro_mes.umbral_normativo_pen|soles }}</p>
+    <p class="mt-1 text-sm text-slate-500">US$ {{ parametro_mes.umbral_usd|floatformat:0|intcomma }} × TC {{ parametro_mes.tipo_cambio_promedio }}</p>
+    <p class="mt-3 text-xs text-slate-500">Umbral interno: {{ parametro_mes.umbral_interno_pen|soles }}</p>
+    {% else %}<p class="mt-3 text-sm text-rose-600">No registrado</p>{% endif %}
+  </div>
+  <div class="card-hover rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Declaraciones de clientes</p>
+    <p class="mt-3 font-display text-3xl {% if dj_vencidas %}text-rose-600{% else %}text-emerald-600{% endif %} tabular">{{ dj_vencidas }}</p>
+    <p class="mt-1 text-sm text-slate-500">clientes activos sin DJ vigente</p>
+    <p class="mt-3 text-xs text-slate-500">{{ dj_subidas_mes }} DJ cargadas este mes</p>
+  </div>
+  <div class="card-hover rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Personal (Anexos IV y V)</p>
+    <p class="mt-3 font-display text-3xl {% if personal_pendiente %}text-amber-600{% else %}text-emerald-600{% endif %} tabular">{{ personal_pendiente }}<span class="text-lg text-slate-400"> / {{ personal_total }}</span></p>
+    <p class="mt-1 text-sm text-slate-500">con documentación pendiente</p>
+    <p class="mt-3 text-xs text-slate-500">{{ reforzado_sin_aprobar }} clientes reforzados sin aprobación GG</p>
+  </div>
+</div>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-3">
+  <section class="card-hover rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 xl:col-span-2">
+    <div class="flex items-baseline justify-between">
+      <h2 class="font-semibold text-tinta-900">Montos registrados · últimos 14 días</h2>
+      <a href="{% url 'operaciones' %}" class="text-sm font-medium text-oro-500 hover:underline">Ver registro</a>
+    </div>
+    <div class="mt-6 flex h-44 items-end gap-1.5">
+      {% for p in serie %}
+      <div class="group relative flex h-full flex-1 flex-col justify-end">
+        <div class="rounded-t bg-tinta-800 transition-colors group-hover:bg-oro-500" style="height: {{ p.pct }}%; min-height: 2px"></div>
+        <div class="pointer-events-none absolute -top-8 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-tinta-900 px-2 py-1 text-xs text-white group-hover:block">{{ p.dia|date:"d/m" }} · {{ p.total|soles }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-2 flex justify-between text-[11px] text-slate-400">
+      <span>{{ serie.0.dia|date:"d M" }}</span><span>Hoy</span>
+    </div>
+  </section>
+
+  <section class="card-hover rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    <h2 class="font-semibold text-tinta-900">Cumplimiento</h2>
+    <dl class="mt-4 divide-y divide-slate-100 text-sm">
+      <div class="flex items-center justify-between py-3"><dt class="text-slate-600">Alertas sin revisar</dt><dd class="font-semibold tabular">{{ alertas_nuevas }}</dd></div>
+      <div class="flex items-center justify-between py-3"><dt class="text-slate-600">Inusuales en análisis</dt><dd class="font-semibold tabular">{{ inusuales_abiertas }}</dd></div>
+      <div class="flex items-center justify-between py-3"><dt class="text-slate-600">Fuera de plazo (15 días)</dt><dd class="font-semibold tabular {% if inusuales_vencidas %}text-rose-600{% endif %}">{{ inusuales_vencidas|length }}</dd></div>
+      <div class="flex items-center justify-between py-3"><dt class="text-slate-600">ROS por enviar (24 h)</dt><dd class="font-semibold tabular {% if ros_pendientes %}text-rose-600{% endif %}">{{ ros_pendientes }}</dd></div>
+    </dl>
+  </section>
+</div>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-3">
+  <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 xl:col-span-2">
+    <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+      <h2 class="font-semibold text-tinta-900">Operaciones retenidas o detenidas</h2>
+      <span class="text-xs text-slate-500">Art. 22.7 y 30.1</span>
+    </div>
+    <ul class="divide-y divide-slate-100">
+      {% for op in pendientes %}
+      <li><a href="{% url 'operacion_detalle' op.pk %}" class="flex items-center gap-4 px-6 py-3 hover:bg-slate-50">
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium">{{ op.cliente_nombre }}</p>
+          <p class="text-xs text-slate-500">{{ op.correlativo }} · {{ op.sala }} · {{ op.fecha_hora|date:"d/m H:i" }}</p>
+        </div>
+        <span class="text-sm font-semibold tabular">{{ op.monto_pen|soles }}</span>
+        {% badge op.get_estado_display op.estado %}
+      </a></li>
+      {% empty %}
+      <li class="px-6 py-8 text-center text-sm text-slate-500">No hay operaciones retenidas.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <div class="border-b border-slate-100 px-6 py-4"><h2 class="font-semibold text-tinta-900">Clientes sin DJ vigente</h2></div>
+    <ul class="divide-y divide-slate-100">
+      {% for c in dj_vencidas_lista %}
+      <li><a href="{% url 'cliente_detalle' c.pk %}" class="flex items-center justify-between px-6 py-3 text-sm hover:bg-slate-50">
+        <span class="truncate">{{ c.nombre_completo }}</span>{% badge c.get_regimen_display c.regimen %}</a></li>
+      {% empty %}
+      <li class="px-6 py-8 text-center text-sm text-slate-500">Todos los clientes activos tienen DJ vigente.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+{% if user.es_oficial and alertas_criticas %}
+<section class="mt-6 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+    <h2 class="font-semibold text-tinta-900">Alertas de prioridad alta</h2>
+    <a href="{% url 'alertas' %}" class="text-sm font-medium text-oro-500 hover:underline">Revisar todas</a>
+  </div>
+  <ul class="divide-y divide-slate-100">
+    {% for a in alertas_criticas %}
+    <li class="flex items-center gap-4 px-6 py-3 text-sm">
+      {% badge a.get_criticidad_display a.criticidad %}
+      <span class="font-medium">{{ a.get_tipo_display }}</span>
+      <span class="min-w-0 flex-1 truncate text-slate-500">{{ a.cliente.nombre_completo }} — {{ a.descripcion }}</span>
+      <span class="text-xs text-slate-400">{{ a.creada_en|date:"d/m H:i" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

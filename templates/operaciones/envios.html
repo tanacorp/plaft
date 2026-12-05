@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Remisión del RO{% endblock %}
+{% block seccion %}Art. 34 · Portal PLAFT (UIF-Perú) y DGJCMT{% endblock %}
+{% block encabezado %}Remisión del Registro de Operaciones{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  {% if user.es_oficial %}
+  <form method="post" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    {% csrf_token %}<input type="hidden" name="accion" value="generar">
+    <h2 class="font-semibold text-tinta-900">Preparar envío</h2>
+    <p class="text-sm text-slate-500">Incluye las operaciones registradas que superan el umbral normativo y todos los premios. Verifique la hoja «Verificación» y vuelque los datos a la Plantilla RO vigente del Portal PLAFT.</p>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Desde</label><input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" class="w-full rounded-lg border-slate-300 text-sm"></div>
+      <div><label class="mb-1 block text-xs font-semibold uppercase text-slate-500">Hasta</label><input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="w-full rounded-lg border-slate-300 text-sm"></div>
+    </div>
+    <select name="destinatario" class="w-full rounded-lg border-slate-300 text-sm"><option value="UIF">UIF-Perú (Portal PLAFT)</option><option value="DGJCMT">DGJCMT – MINCETUR</option></select>
+    <button class="w-full rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white">Preparar</button>
+  </form>
+  {% endif %}
+  <section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 {% if user.es_oficial %}xl:col-span-2{% else %}xl:col-span-3{% endif %}">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-3">Periodo</th><th class="px-5 py-3">Destino</th><th class="px-5 py-3 text-right">Registros</th><th class="px-5 py-3">Constancia</th><th></th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for e in envios %}
+        <tr>
+          <td class="px-5 py-3 tabular">{{ e.desde|date:"d/m/Y" }} – {{ e.hasta|date:"d/m/Y" }}<p class="text-xs text-slate-500">Preparado {{ e.generado_en|date:"d/m/Y H:i" }} · {{ e.generado_por }}</p></td>
+          <td class="px-5 py-3">{{ e.get_destinatario_display }}</td>
+          <td class="px-5 py-3 text-right tabular">{{ e.numero_registros }}</td>
+          <td class="px-5 py-3">
+            {% if e.constancia %}<a href="{% url 'envio_constancia' e.pk %}" class="font-medium text-emerald-700 hover:underline">Enviado {{ e.enviado_en|date:"d/m/Y" }}</a>
+            {% elif user.es_oficial %}
+            <form method="post" enctype="multipart/form-data" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="accion" value="constancia"><input type="hidden" name="envio" value="{{ e.pk }}">
+              <input type="file" name="constancia" required accept=".pdf,.jpg,.jpeg,.png" class="w-44 text-xs"><button class="rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold">Subir</button></form>
+            {% else %}{% badge "Pendiente" tono="ambar" %}{% endif %}
+          </td>
+          <td class="px-5 py-3 text-right"><a href="{% url 'envio_excel' e.pk %}" class="inline-flex items-center gap-1 text-sm font-medium text-oro-500 hover:underline">{% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Excel</a></td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">Sin envíos preparados.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

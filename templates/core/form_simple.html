@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block seccion %}{{ subtitulo }}{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="max-w-4xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ e }}</p>{% endfor %}
+  <div class="grid gap-5 sm:grid-cols-2">
+    {% for f in form %}{% campo f %}{% endfor %}
+  </div>
+  <div class="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-5">
+    <a href="{% url volver %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</a>
+    <button class="rounded-lg bg-tinta-900 px-5 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Guardar</button>
+  </div>
+</form>
+{% endblock %}

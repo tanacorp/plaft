@@ -1,0 +1,19 @@
+# NOTA: Docker ya no es requerido para el proyecto.
+# - En pruebas/desarrollo: se usa SQLite (db.sqlite3) de forma predeterminada.
+# - En producción: se usa un servidor o servicio PostgreSQL nativo/administrado (sin Docker).
+# Este archivo se conserva únicamente como referencia opcional para pruebas locales con PostgreSQL.
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: plaft_gaming
+      POSTGRES_USER: plaft
+      POSTGRES_PASSWORD: plaft
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

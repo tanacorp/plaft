@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Capacitaciones PLAFT{% endblock %}
+{% block seccion %}Art. 26 · Programa anual de capacitación continua{% endblock %}
+{% block encabezado %}Capacitaciones PLAFT{% endblock %}
+{% block acciones %}
+  {% if user.rol in "RRHH,ADMINISTRADOR,OFICIAL" or user.is_superuser %}
+  <a href="{% url 'capacitacion_nueva' %}" class="rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+    + Nueva Capacitación
+  </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Indicador Normativo Art. 26 (Mínimo 2 anuales) -->
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Año de Gestión</p>
+    <div class="mt-2 flex items-center gap-2">
+      <span class="font-display text-2xl text-tinta-900 font-bold">{{ anio }}</span>
+      <div class="flex gap-1 ml-auto">
+        {% for a in anios %}
+        <a href="?anio={{ a }}" class="rounded px-2.5 py-1 text-xs font-medium {% if a == anio %}bg-tinta-900 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">{{ a }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Capacitaciones Realizadas</p>
+    <p class="mt-2 font-display text-2xl font-bold {% if total_anio >= 2 %}text-emerald-700{% else %}text-amber-600{% endif %}">
+      {{ total_anio }} <span class="text-sm font-normal text-slate-500">/ 2 obligatorias</span>
+    </p>
+  </div>
+
+  <div class="rounded-2xl p-5 shadow-sm ring-1 {% if meta_cumplida %}bg-emerald-50 text-emerald-900 ring-emerald-200{% else %}bg-amber-50 text-amber-900 ring-amber-200{% endif %}">
+    <p class="text-xs font-semibold uppercase tracking-wider">Meta Legal Art. 26 SBS</p>
+    <p class="mt-2 text-base font-bold">
+      {% if meta_cumplida %}
+        ✓ Cumple con el mínimo legal anual (2 capacitaciones)
+      {% else %}
+        ⚠ Pendiente: se exige mínimo 2 capacitaciones al año (faltan {{ 2|add:"-"|add:total_anio }})
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- Listado de Capacitaciones -->
+<section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <tr>
+        <th class="px-5 py-3">Fecha</th>
+        <th class="px-5 py-3">Tema / Programa</th>
+        <th class="px-5 py-3">Modalidad y Horas</th>
+        <th class="px-5 py-3">Expositor</th>
+        <th class="px-5 py-3">Empresa</th>
+        <th class="px-5 py-3 text-center">Asistentes</th>
+        <th class="px-5 py-3 text-center">Aprobados</th>
+        <th class="px-5 py-3 text-right">Acciones</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for c in capacitaciones %}
+      <tr class="cursor-pointer hover:bg-slate-50" onclick="location.href='{% url 'capacitacion_detalle' c.pk %}'">
+        <td class="px-5 py-3 tabular text-slate-700 font-medium">{{ c.fecha|date:"d/m/Y" }}</td>
+        <td class="px-5 py-3 font-semibold text-slate-900">
+          {{ c.tema }}
+          {% if c.material %}
+            <span class="ml-1 inline-flex items-center text-[10px] text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">Material ✓</span>
+          {% endif %}
+          {% if c.acta_firmada %}
+            <span class="ml-1 inline-flex items-center text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">Acta ✓</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3 text-slate-600">
+          <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{{ c.get_modalidad_display }}</span>
+          <span class="text-xs text-slate-500 block mt-0.5">{{ c.horas_lectivas }} horas lectivas</span>
+        </td>
+        <td class="px-5 py-3 text-slate-700">
+          {{ c.expositor }}
+          {% if c.cargo_expositor %}<span class="block text-xs text-slate-500">{{ c.cargo_expositor }}</span>{% endif %}
+        </td>
+        <td class="px-5 py-3 text-slate-600">
+          {% if c.empresa %}
+            {{ c.empresa.razon_social }}
+          {% else %}
+            <span class="text-xs text-slate-400">Todas las empresas</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3 text-center tabular font-semibold text-tinta-900">
+          {{ c.total_asistentes }}
+        </td>
+        <td class="px-5 py-3 text-center tabular font-medium text-emerald-700">
+          {{ c.total_aprobados }}
+        </td>
+        <td class="px-5 py-3 text-right">
+          <a href="{% url 'capacitacion_detalle' c.pk %}" class="text-sm font-semibold text-oro-500 hover:underline">Ver nómina &rarr;</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" class="px-5 py-10 text-center text-slate-500">
+          No hay capacitaciones registradas en el año {{ anio }}.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+

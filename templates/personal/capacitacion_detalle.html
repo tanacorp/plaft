@@ -1,0 +1,152 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}{{ cap.tema }}{% endblock %}
+{% block seccion %}Art. 26 · Registro de Asistencia y Evaluación de Capacitación{% endblock %}
+{% block encabezado %}{{ cap.tema }}{% endblock %}
+{% block acciones %}
+  <a href="{% url 'capacitaciones' %}" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">&larr; Volver a capacitaciones</a>
+{% endblock %}
+
+{% block content %}
+<!-- Ficha Informativa de la Capacitación -->
+<div class="mb-6 grid gap-6 lg:grid-cols-3">
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
+    <h2 class="text-base font-bold text-slate-900 mb-3">Datos del Programa de Capacitación</h2>
+    <div class="grid gap-3 sm:grid-cols-2 text-sm">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Fecha y Modalidad</p>
+        <p class="font-medium text-slate-800">{{ cap.fecha|date:"l d \d\e F \d\e Y" }} · {{ cap.get_modalidad_display }} ({{ cap.horas_lectivas }} horas)</p>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Expositor / Entidad</p>
+        <p class="font-medium text-slate-800">{{ cap.expositor }}{% if cap.cargo_expositor %} ({{ cap.cargo_expositor }}){% endif %}</p>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Empresa Destinataria</p>
+        <p class="font-medium text-slate-800">{{ cap.empresa.razon_social|default:"Todas las empresas y salas del grupo" }}</p>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Registrado por</p>
+        <p class="font-medium text-slate-800">{{ cap.creado_por.get_full_name|default:cap.creado_por.username }}</p>
+      </div>
+      {% if cap.objetivo %}
+      <div class="sm:col-span-2 mt-2">
+        <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Temario y Objetivos</p>
+        <p class="text-slate-700 whitespace-pre-line bg-slate-50 p-2.5 rounded-lg border border-slate-200 mt-1 text-xs">{{ cap.objetivo }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 flex flex-col justify-between">
+    <div>
+      <h2 class="text-base font-bold text-slate-900 mb-3">Documentos y Evidencias</h2>
+      <div class="space-y-3 text-sm">
+        <div>
+          <p class="text-xs text-slate-500">Material de exposición:</p>
+          {% if cap.material %}
+            <a href="{% url 'capacitacion_archivo' cap.pk 'material' %}" class="inline-flex items-center gap-1 font-semibold text-oro-500 hover:underline">
+              {% include "partials/icono.html" with n="descarga" c="h-4 w-4" %} Descargar diapositivas / material
+            </a>
+          {% else %}
+            <span class="text-xs text-slate-400">Sin archivo adjunto</span>
+          {% endif %}
+        </div>
+        <div>
+          <p class="text-xs text-slate-500">Acta / Hoja de firmas:</p>
+          {% if cap.acta_firmada %}
+            <a href="{% url 'capacitacion_archivo' cap.pk 'acta' %}" class="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:underline">
+              {% include "partials/icono.html" with n="documento" c="h-4 w-4" %} Ver lista de asistencia firmada
+            </a>
+          {% else %}
+            <span class="text-xs text-amber-600 font-medium">Pendiente de subir acta firmada</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-200 pt-3 mt-4 text-xs text-slate-500">
+      <span class="font-bold text-slate-800">{{ total_asistentes }}</span> asistentes registrados · <span class="font-bold text-emerald-700">{{ total_aprobados }}</span> aprobados
+    </div>
+  </div>
+</div>
+
+<!-- Formulario de Nómina de Asistencia y Evaluación -->
+<form method="post" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 overflow-hidden">
+  {% csrf_token %}
+  <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
+    <div>
+      <h3 class="font-bold text-slate-900 text-base">Nómina de Directores y Trabajadores Convocados</h3>
+      <p class="text-xs text-slate-500">Marque la casilla si asistió e ingrese la nota obtenida en la evaluación de conocimientos (0 a 20).</p>
+    </div>
+    {% if user.rol in "RRHH,ADMINISTRADOR,OFICIAL" or user.is_superuser %}
+    <button type="submit" class="rounded-lg bg-tinta-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+      Guardar Nómina
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-100 text-left text-xs font-semibold uppercase tracking-wider text-slate-600">
+        <tr>
+          <th class="px-5 py-3 w-16 text-center">Asistió</th>
+          <th class="px-5 py-3">Colaborador</th>
+          <th class="px-5 py-3">Cargo y Sala</th>
+          <th class="px-5 py-3">Documento</th>
+          <th class="px-5 py-3 w-32 text-center">Nota (0-20)</th>
+          <th class="px-5 py-3 text-center">Resultado</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for a in asistencias %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3 text-center">
+            <input type="checkbox" name="asistio_{{ a.pk }}" {% if a.asistio %}checked{% endif %} class="h-4 w-4 rounded border-slate-300 text-tinta-900 focus:ring-tinta-900">
+          </td>
+          <td class="px-5 py-3 font-medium text-slate-900">
+            <a href="{% url 'colaborador_detalle' a.colaborador_id %}" class="hover:underline text-slate-900">
+              {{ a.colaborador.nombre_completo }}
+            </a>
+            {% if a.colaborador.puesto_sensible %}
+              <span class="ml-1 inline-block text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded font-semibold">Puesto sensible</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-slate-600">
+            {{ a.colaborador.cargo }}
+            {% if a.colaborador.sala %}<span class="block text-xs text-slate-400">{{ a.colaborador.sala }}</span>{% endif %}
+          </td>
+          <td class="px-5 py-3 tabular text-slate-600 font-mono text-xs">{{ a.colaborador.tipo_documento }} {{ a.colaborador.numero_documento }}</td>
+          <td class="px-5 py-3 text-center">
+            <input type="number" name="nota_{{ a.pk }}" value="{{ a.nota_evaluacion|default_if_none:'' }}" min="0" max="20" placeholder="—" class="w-20 text-center rounded-lg border-slate-300 text-sm font-semibold tabular">
+          </td>
+          <td class="px-5 py-3 text-center">
+            {% if not a.asistio %}
+              <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">No asistió</span>
+            {% elif a.aprobado %}
+              <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">Aprobado</span>
+            {% else %}
+              <span class="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-rose-600/20">Desaprobado</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="px-5 py-8 text-center text-slate-500">
+            No hay colaboradores registrados en la nómina.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if user.rol in "RRHH,ADMINISTRADOR,OFICIAL" or user.is_superuser %}
+  <div class="border-t border-slate-200 bg-slate-50 px-6 py-3 flex justify-end">
+    <button type="submit" class="rounded-lg bg-tinta-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-tinta-700">
+      Guardar Nómina
+    </button>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}
+

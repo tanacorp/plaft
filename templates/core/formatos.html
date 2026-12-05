@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Formatos{% endblock %}
+{% block seccion %}Descarga de declaraciones juradas y formatos del Manual{% endblock %}
+{% block encabezado %}Formatos y declaraciones juradas{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  <section class="xl:col-span-2">
+    <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500">Formatos del Manual (Word, en blanco)</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% for codigo, info in formatos.items %}
+      <a href="{% url 'descargar_formato' codigo %}" class="group flex items-start gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-oro-400">
+        <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-tinta-800 group-hover:bg-oro-400 group-hover:text-tinta-900">
+          {% include "partials/icono.html" with n="documento" %}
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="font-medium text-tinta-900">{{ info.0 }}</p>
+          <p class="mt-0.5 text-xs text-slate-500">{{ info.1 }}</p>
+        </div>
+        {% include "partials/icono.html" with n="descarga" c="text-slate-400 group-hover:text-oro-500" %}
+      </a>
+      {% endfor %}
+    </div>
+    <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white/60 p-5 text-sm text-slate-600">
+      <p class="font-medium text-tinta-900">¿Necesita el formato prellenado?</p>
+      <p class="mt-1">Desde la ficha de cada <a class="font-medium text-oro-500 hover:underline" href="{% url 'clientes' %}">cliente</a> se descarga el Anexo III con sus datos; desde la ficha de cada <a class="font-medium text-oro-500 hover:underline" href="{% url 'personal' %}">director o trabajador</a>, los Anexos IV y V. Una vez firmados, se escanean y se suben en la misma ficha.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500">Formatos oficiales SBS</h2>
+    <div class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+      <ul class="divide-y divide-slate-100">
+        {% for p in plantillas %}
+        <li class="flex items-center gap-3 px-5 py-3">
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-medium">{{ p.nombre }}</p>
+            <p class="text-xs text-slate-500">{{ p.get_tipo_display }}{% if p.version %} · v{{ p.version }}{% endif %} · {{ p.subido_en|date:"d/m/Y" }}</p>
+          </div>
+          <a href="{% url 'plantilla_descargar' p.pk %}" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-tinta-900" title="Descargar">{% include "partials/icono.html" with n="descarga" %}</a>
+        </li>
+        {% empty %}
+        <li class="px-5 py-6 text-sm text-slate-500">Aún no se han publicado los formatos SBS. El Art. 18.2 exige usar el formato de declaración jurada que publica la SBS en su Portal PLAFT.</li>
+        {% endfor %}
+      </ul>
+      {% if form %}
+      <form method="post" action="{% url 'plantilla_subir' %}" enctype="multipart/form-data" class="space-y-4 border-t border-slate-100 p-5">
+        {% csrf_token %}
+        <p class="text-sm font-semibold text-tinta-900">Publicar formato (Oficial de Cumplimiento)</p>
+        {% for f in form %}{% campo f %}{% endfor %}
+        <button class="w-full rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Publicar</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

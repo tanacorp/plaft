@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Tipo de cambio{% endblock %}
+{% block seccion %}Art. 32.3 · Umbral normativo US$ 2,500 al TC promedio SBS del mes anterior{% endblock %}
+{% block encabezado %}Tipo de cambio y umbrales{% endblock %}
+{% block content %}
+<div class="grid gap-6 xl:grid-cols-3">
+  {% if user.es_oficial %}
+  <form method="post" class="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+    {% csrf_token %}
+    <h2 class="font-semibold text-tinta-900">Registrar parámetro mensual</h2>
+    {% for f in form %}{% campo f %}{% endfor %}
+    <button class="w-full rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">Guardar</button>
+  </form>
+  {% endif %}
+  <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 {% if user.es_oficial %}xl:col-span-2{% else %}xl:col-span-3{% endif %}">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <tr><th class="px-5 py-3">Mes</th><th class="px-5 py-3 text-right">TC promedio</th><th class="px-5 py-3 text-right">Umbral normativo</th><th class="px-5 py-3 text-right">Umbral interno</th><th class="px-5 py-3 text-right">Supervisor</th><th class="px-5 py-3">Registrado por</th>{% if user.es_oficial %}<th class="px-5 py-3"></th>{% endif %}</tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 tabular">
+        {% for p in parametros %}
+        <tr><td class="px-5 py-3 font-medium">{{ p.periodo|date:"F Y"|capfirst }}</td><td class="px-5 py-3 text-right">{{ p.tipo_cambio_promedio }}</td>
+          <td class="px-5 py-3 text-right font-semibold">{{ p.umbral_normativo_pen|soles }}</td><td class="px-5 py-3 text-right">{{ p.umbral_interno_pen|soles }}</td>
+          <td class="px-5 py-3 text-right">{{ p.umbral_supervisor_pen|soles }}</td><td class="px-5 py-3 text-slate-500">{{ p.registrado_por }} · {{ p.registrado_en|date:"d/m/Y" }}</td>
+          {% if user.es_oficial %}
+          <td class="px-5 py-3">
+            <div class="flex items-center gap-2">
+              <a href="{% url 'parametro_editar' p.pk %}" class="text-xs font-medium text-tinta-700 hover:text-tinta-900 hover:underline">Editar</a>
+              <form method="post" action="{% url 'parametro_eliminar' p.pk %}" onsubmit="return confirm('¿Eliminar parámetro de {{ p.periodo|date:'m/Y' }}?');">{% csrf_token %}
+                <button type="submit" class="text-xs font-medium text-rose-600 hover:text-rose-800 hover:underline">Eliminar</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}<tr><td colspan="7" class="px-5 py-8 text-center text-slate-500">Sin parámetros registrados.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

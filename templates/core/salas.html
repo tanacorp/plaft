@@ -1,0 +1,160 @@
+{% extends "base.html" %}{% load plaft %}
+{% block title %}Salas y Empresas{% endblock %}
+{% block seccion %}Estructura Multisala · Anexo X{% endblock %}
+{% block encabezado %}Empresas y Salas de Juego{% endblock %}
+{% block acciones %}
+  {% if user.es_oficial %}
+  <div class="flex gap-2">
+    <a href="{% url 'empresa_nueva' %}" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">+ Nueva Empresa</a>
+    <a href="{% url 'sala_nueva' %}" class="rounded-lg bg-tinta-900 px-4 py-2 text-sm font-semibold text-white hover:bg-tinta-700">+ Nueva Sala</a>
+  </div>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<!-- Supuestos normativos -->
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+  {% for etiqueta, ok in supuestos.items %}
+  <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{% if etiqueta == "casino" %}Explota al menos una sala de casino{% elif etiqueta == "maquinas_500" %}500 o más máquinas ({{ totales.maquinas|default:0 }}){% else %}Salas en zonas del párrafo 4.1{% endif %}</p>
+    <p class="mt-2 text-lg font-semibold {% if ok %}text-tinta-900{% else %}text-slate-400{% endif %}">{% if ok %}Sí se cumple{% else %}No{% endif %}</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Empresas Titulares (Sujetos Obligados) -->
+<div class="mb-8">
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="text-base font-semibold text-slate-900">Empresas Titulares (Sujetos Obligados ante UIF)</h2>
+    <span class="text-xs text-slate-500">Cada empresa puede agrupar múltiples salas de juego</span>
+  </div>
+  <section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Razón Social</th>
+          <th class="px-5 py-3">RUC</th>
+          <th class="px-5 py-3">Cód. UIF</th>
+          <th class="px-5 py-3">Correo Notificaciones PLAFT</th>
+          <th class="px-5 py-3">Salas</th>
+          <th class="px-5 py-3">Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for e in empresas %}
+        <tr class="{% if not e.activa %}opacity-50{% endif %}">
+          <td class="px-5 py-3 font-medium text-slate-900">
+            <div class="flex items-center gap-3">
+              {% if e.logo %}
+                <img src="{{ e.logo.url }}" alt="{{ e.razon_social }}" class="h-8 w-auto max-w-[80px] object-contain rounded border border-slate-200 bg-white p-0.5 shadow-sm">
+              {% else %}
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-500 ring-1 ring-slate-200">🏢</span>
+              {% endif %}
+              <div>
+                <span>{{ e.razon_social }}</span>
+                {% if e.nombre_comercial %}<span class="block text-xs text-slate-500 font-normal">{{ e.nombre_comercial }}</span>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td class="px-5 py-3 tabular text-slate-700 font-mono text-xs">{{ e.ruc }}</td>
+          <td class="px-5 py-3 text-slate-700 font-mono text-xs">{{ e.codigo_uif|default:"—" }}</td>
+          <td class="px-5 py-3 text-slate-600">
+            {% if e.correo %}
+              <span class="inline-flex items-center gap-1 text-xs font-mono text-tinta-900 bg-slate-100 px-2 py-0.5 rounded">✉ {{ e.correo }}</span>
+            {% else %}
+              <span class="text-xs text-amber-600 font-medium">Sin correo configurado</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 tabular text-slate-600 font-medium">{{ e.salas.count }}</td>
+          <td class="px-5 py-3">
+            {% if e.activa %}
+              <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">Activa</span>
+            {% else %}
+              <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Inactiva</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-right">
+            {% if user.es_oficial %}
+              <a href="{% url 'empresa_editar' e.pk %}" class="text-sm font-medium text-oro-500 hover:underline">Editar</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="px-5 py-6 text-center text-slate-500">No hay empresas registradas. Cree una nueva para asociarle salas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<!-- Salas de Juego (Anexo X) -->
+<div>
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="text-base font-semibold text-slate-900">Salas de Juego Autorizadas (Anexo X)</h2>
+    <span class="text-xs text-slate-500">Salas con resolución y puesto de caja configurado</span>
+  </div>
+  <section class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Sala</th>
+          <th class="px-5 py-3">Contacto Sala</th>
+          <th class="px-5 py-3">Empresa titular</th>
+          <th class="px-5 py-3">Ubicación</th>
+          <th class="px-5 py-3">Tipo</th>
+          <th class="px-5 py-3 text-right">Máquinas</th>
+          <th class="px-5 py-3 text-right">Mesas</th>
+          <th class="px-5 py-3">Resolución</th>
+          <th class="px-5 py-3">Riesgo zona</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for s in salas %}
+        <tr class="{% if not s.activa %}opacity-50{% endif %}">
+          <td class="px-5 py-3 font-medium">
+            {{ s.nombre }}
+            {% if s.temporalmente_cerrada %} <span class="text-xs text-slate-500 font-normal">(cerrada temporalmente)</span>{% endif %}
+          </td>
+          <td class="px-5 py-3 text-slate-600">
+            {% if s.correo %}
+              <span class="inline-flex items-center gap-1 text-xs font-mono text-tinta-900 bg-slate-100 px-2 py-0.5 rounded">✉ {{ s.correo }}</span>
+            {% else %}
+              <span class="text-xs text-slate-400">Sin correo</span>
+            {% endif %}
+            {% if s.telefono %}
+              <span class="block text-xs text-slate-500">☎ {{ s.telefono }}</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3">
+            {% if s.empresa %}
+              <span class="font-medium text-slate-900">{{ s.empresa.razon_social }}</span>
+              <span class="block text-xs text-slate-500">RUC {{ s.empresa.ruc }}</span>
+            {% else %}
+              <span class="text-xs text-amber-600 font-medium">Sin empresa asignada</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-slate-600">{{ s.distrito }}, {{ s.provincia }}, {{ s.departamento }}</td>
+          <td class="px-5 py-3">{{ s.get_tipo_display }}</td>
+          <td class="px-5 py-3 text-right tabular">{{ s.numero_maquinas }}</td>
+          <td class="px-5 py-3 text-right tabular">{{ s.numero_mesas }}</td>
+          <td class="px-5 py-3 text-slate-600">{{ s.resolucion_mincetur|default:"—" }}</td>
+          <td class="px-5 py-3">{% badge s.get_nivel_riesgo_display s.nivel_riesgo %}</td>
+          <td class="px-5 py-3 text-right">{% if user.es_oficial %}<a href="{% url 'sala_editar' s.pk %}" class="text-sm font-medium text-oro-500 hover:underline">Editar</a>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="px-5 py-8 text-center text-slate-500">Registre las salas con autorización vigente del MINCETUR.</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="bg-slate-50 text-sm font-semibold">
+        <tr>
+          <td class="px-5 py-3" colspan="5">Total salas activas</td>
+          <td class="px-5 py-3 text-right tabular">{{ totales.maquinas|default:0 }}</td>
+          <td class="px-5 py-3 text-right tabular">{{ totales.mesas|default:0 }}</td>
+          <td colspan="3"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+</div>
+{% endblock %}
