@@ -15,6 +15,7 @@
         {% campo form.monto %}{% campo form.moneda %}{% campo form.medio_pago "lg:col-span-2" %}
         {% campo form.entidad_financiera "lg:col-span-2 bloque-cuenta" %}{% campo form.numero_cuenta "lg:col-span-2 bloque-cuenta" %}
         {% campo form.origen_fondos "lg:col-span-2 bloque-canje" %}{% campo form.origen_fondos_detalle "lg:col-span-2 bloque-canje" %}
+        {% campo form.contingencia "sm:col-span-2 lg:col-span-4 pt-1" %}
       </div>
     </section>
     <section class="hidden rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200" id="bloque-premio">
@@ -35,7 +36,7 @@
       </div>
     </section>
     <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-      <div class="grid gap-5 sm:grid-cols-2">{% campo form.contingencia "sm:col-span-2" %}{% campo form.observacion "sm:col-span-2" %}</div>
+      <div class="grid gap-5 sm:grid-cols-2">{% campo form.observacion "sm:col-span-2" %}</div>
     </section>
     <div class="flex justify-end gap-3">
       <a href="{% url 'operacion_nueva' %}" class="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200">Cambiar cliente</a>

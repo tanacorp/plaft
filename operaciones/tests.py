@@ -271,3 +271,26 @@ class VistasTests(Base):
         # Prueba de vista importar contingencia GET (renderizado sin errores)
         resp = self.client.get(reverse("operaciones_importar_contingencia"))
         self.assertEqual(resp.status_code, 200)
+
+    def test_cajero_registra_premio_dia_anterior_con_contingencia(self):
+        c = self.cliente()
+        self.client.force_login(self.cajero)
+        ayer = (timezone.localtime() - timedelta(hours=30)).strftime("%Y-%m-%dT%H:%M")
+        r = self.client.post(reverse("operacion_nueva") + f"?cliente={c.pk}", {
+            "tipo": "PREMIO",
+            "fecha_hora": ayer,
+            "sala": self.sala.pk,
+            "lugar": "Ánfora",
+            "monto": "200",
+            "moneda": "PEN",
+            "medio_pago": "EFECTIVO",
+            "tipo_promocion": "SORTEO",
+            "nombre_promocion": "SORTEO DE FIN DE MES",
+            "descripcion_premio": "500",
+            "a_favor_propio": "on",
+            "contingencia": "on",
+        })
+        self.assertEqual(r.status_code, 302, getattr(r, "context", {}) and r.context["form"].errors)
+        op = Operacion.objects.latest("pk")
+        self.assertTrue(op.contingencia)
+        self.assertEqual(op.tipo, "PREMIO")

@@ -51,8 +51,8 @@ class OperacionForm(EstiloMixin, forms.ModelForm):
         es_oc = bool(self.usuario and self.usuario.es_oficial)
         if fh and not es_oc:
             if d.get("contingencia"):
-                if timezone.now() - fh > timedelta(hours=24):
-                    self.add_error("fecha_hora", "El formato de contingencia se digitaliza dentro de 24 horas "
+                if timezone.now() - fh > timedelta(hours=72):
+                    self.add_error("fecha_hora", "El formato de contingencia se digitaliza dentro de 72 horas "
                                                  "(Art. 32.5). Comunique al OC.")
             elif timezone.localtime(fh).date() != timezone.localdate():
                 self.add_error("fecha_hora", "Las operaciones se registran el mismo día en que ocurren (Art. 32.5).")
